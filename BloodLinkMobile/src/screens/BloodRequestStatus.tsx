@@ -5,7 +5,8 @@ import {
   Animated,
   Alert,
   StatusBar,
-  Platform
+  Platform,
+  StyleSheet
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
