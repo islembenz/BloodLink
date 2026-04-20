@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from '@expo/vector-icons/MaterialCommunityIcons';
 import MapView, { Marker } from 'react-native-maps';
+import * as Location from 'expo-location';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 interface HomeScreenProps {
@@ -12,6 +13,22 @@ interface HomeScreenProps {
 
 // ─── Component ───────────────────────────────────────────────────────────────
 const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigate, onOpenMenu }) => {
+  const [location, setLocation] = useState<Location.LocationObject | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      let { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        setErrorMsg('Permission refusée. Impossible de vous localiser.');
+        return;
+      }
+
+      let loc = await Location.getCurrentPositionAsync({});
+      setLocation(loc);
+    })();
+  }, []);
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -42,20 +59,43 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigate, onOpenMenu }) => {
         </View>
 
         {/* Nearby Centers Map */}
-        <Text style={styles.sectionTitle}>Nearby Centers</Text>
+        <Text style={styles.sectionTitle}>Centres à proximité</Text>
         <View style={styles.mapContainer}>
-          <MapView
-            style={styles.map}
-            initialRegion={{
-              latitude: 48.8566,
-              longitude: 2.3522,
-              latitudeDelta: 0.05,
-              longitudeDelta: 0.05,
-            }}
-          >
-            <Marker coordinate={{ latitude: 48.8566, longitude: 2.3522 }} title="Paris Blood Center" description="Main Donation Center" />
-            <Marker coordinate={{ latitude: 48.8606, longitude: 2.3322 }} title="Mobile Unit" description="Closes at 18:00" />
-          </MapView>
+          {location ? (
+            <MapView
+              style={styles.map}
+              showsUserLocation={true}
+              initialRegion={{
+                latitude: location.coords.latitude,
+                longitude: location.coords.longitude,
+                latitudeDelta: 0.05,
+                longitudeDelta: 0.05,
+              }}
+            >
+              <Marker
+                coordinate={{
+                  latitude: location.coords.latitude + 0.008,
+                  longitude: location.coords.longitude + 0.008
+                }}
+                title="Unité Mobile"
+                description="Ferme à 18h00"
+              />
+              <Marker
+                coordinate={{
+                  latitude: location.coords.latitude - 0.012,
+                  longitude: location.coords.longitude + 0.005
+                }}
+                title="Centre de Don"
+                description="Ouvert 24/7"
+              />
+            </MapView>
+          ) : (
+            <View style={styles.mapLoading}>
+              <Text style={{ color: '#666' }}>
+                {errorMsg ? errorMsg : "Recherche de votre position..."}
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Action Buttons */}
@@ -205,6 +245,12 @@ const styles = StyleSheet.create({
   map: {
     width: '100%',
     height: '100%',
+  },
+  mapLoading: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f0f0f0',
   },
   sectionTitle: {
     fontSize: 20,
