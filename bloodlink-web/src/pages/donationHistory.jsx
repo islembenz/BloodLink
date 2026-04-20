@@ -139,7 +139,7 @@ const DonationDetails = ({ donation, onBack, updateStatus }) => {
               <button
                 onClick={async () => {
                   if(window.confirm("Confirmer la présence et valider ce don ?")) {
-                    await updateStatus(donation.id, "Validé");
+                    await updateStatus(donation.docPath, "Validé");
                     onBack();
                   }
                 }}
@@ -150,7 +150,7 @@ const DonationDetails = ({ donation, onBack, updateStatus }) => {
               <button
                 onClick={async () => {
                   if(window.confirm("Confirmer le rejet de ce donneur ?")) {
-                    await updateStatus(donation.id, "Rejeté");
+                    await updateStatus(donation.docPath, "Rejeté");
                     onBack();
                   }
                 }}
