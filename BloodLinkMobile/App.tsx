@@ -85,7 +85,7 @@ function AppContent() {
       case 'ALERTS':  return <DonorAlertsScreen onNavigateToChat={(id, uid, name) => openChat(id, uid, name, 'ALERTS')} onNavigateToStatus={(id) => { setActiveRequestId(id); setCurrentScreen('STATUS'); }} />;
       case 'CREATE':  return <CreateBloodRequest onBack={() => setCurrentScreen('HOME')} onBroadcast={(id: string) => { setActiveRequestId(id); setCurrentScreen('STATUS'); }} />;
       case 'STATUS':  return <BloodRequestStatus requestId={activeRequestId} onBack={() => setCurrentScreen('HOME')} onNavigateToChat={(id, uid, name) => openChat(id, uid, name, 'STATUS')} />;
-      case 'HISTORY': return <HistoryScreen onNavigate={(screen, requestId) => { setActiveRequestId(requestId); setCurrentScreen(screen); }} />;
+      case 'HISTORY': return <HistoryScreen onBack={() => setCurrentScreen('HOME')} onNavigate={(screen, requestId) => { setActiveRequestId(requestId); setCurrentScreen(screen); }} />;
       case 'INBOX':   return <InboxScreen onOpenChat={(id, uid, name) => openChat(id, uid, name, 'INBOX')} />;
       case 'CHAT':    return chatState ? <ChatScreen chatId={chatState.chatId} otherUserName={chatState.otherUserName} onBack={() => setCurrentScreen(chatState.returnScreen)} /> : null;
       case 'PROFILE': return <ProfileScreen onLogout={() => { setIsAuthenticated(false); setCurrentScreen('LOGIN'); }} />;

@@ -18,7 +18,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Clock,
-  Heart
+  Heart,
+  ArrowLeft
 } from 'lucide-react-native';
 import { auth, db } from '../api/firebaseConfig';
 import { collection, query, where, onSnapshot, collectionGroup } from 'firebase/firestore';
@@ -36,7 +37,7 @@ const COLORS = {
   warning: '#F59E0B',
 };
 
-const HistoryScreen: React.FC<{ onNavigate?: (screen: string, requestId: string) => void }> = ({ onNavigate }) => {
+const HistoryScreen: React.FC<{ onBack?: () => void, onNavigate?: (screen: string, requestId: string) => void }> = ({ onBack, onNavigate }) => {
   const [activeTab, setActiveTab] = useState<'DONS' | 'DEMANDES'>('DEMANDES');
   const [loading, setLoading] = useState(true);
   const [myRequests, setMyRequests] = useState<any[]>([]);
@@ -120,7 +121,12 @@ const HistoryScreen: React.FC<{ onNavigate?: (screen: string, requestId: string)
       
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Mon Activité</Text>
+        {onBack && (
+          <TouchableOpacity onPress={onBack} style={styles.backButton}>
+            <ArrowLeft size={28} color={COLORS.secondary} />
+          </TouchableOpacity>
+        )}
+        <Text style={styles.headerTitle}>Historique</Text>
       </View>
 
       {/* Tabs */}
@@ -152,9 +158,9 @@ const HistoryScreen: React.FC<{ onNavigate?: (screen: string, requestId: string)
               <Text style={styles.emptySub}>Vos futures activités apparaîtront ici.</Text>
             </View>
           ) : (
-            currentData.map((item) => (
+            currentData.map((item, idx) => (
               <TouchableOpacity 
-                key={item.id} 
+                key={`${item.id}_${idx}`} 
                 style={styles.historyCard} 
                 onPress={() => activeTab === 'DEMANDES' && onNavigate?.('STATUS', item.id)}
                 activeOpacity={activeTab === 'DEMANDES' ? 0.7 : 1}
@@ -169,7 +175,9 @@ const HistoryScreen: React.FC<{ onNavigate?: (screen: string, requestId: string)
                   </View>
                   <View style={styles.titleInfo}>
                     <Text style={styles.cardTitle}>
-                      {activeTab === 'DEMANDES' ? `Urgence ${item.bloodType}` : `Don ${item.bloodType}`}
+                      {activeTab === 'DEMANDES' 
+                        ? (item.title || `Urgence ${item.bloodTypes?.join(', ') || item.bloodType}`) 
+                        : `Don ${item.bloodTypes?.join(', ') || item.bloodType || '?'}`}
                     </Text>
                     <View style={styles.dateRow}>
                       <Calendar size={12} color={COLORS.muted} />
@@ -200,7 +208,8 @@ const HistoryScreen: React.FC<{ onNavigate?: (screen: string, requestId: string)
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  header: { paddingHorizontal: 25, paddingTop: 20, marginBottom: 20 },
+  header: { paddingHorizontal: 25, paddingTop: 20, marginBottom: 20, flexDirection: 'row', alignItems: 'center' },
+  backButton: { marginRight: 15 },
   headerTitle: { fontSize: 28, fontWeight: '900', color: COLORS.secondary, letterSpacing: -0.5 },
   tabContainer: { flexDirection: 'row', backgroundColor: '#E2E8F0', marginHorizontal: 25, borderRadius: 16, padding: 4, marginBottom: 20 },
   tab: { flex: 1, paddingVertical: 12, alignItems: 'center', borderRadius: 12 },
