@@ -13,6 +13,7 @@ import {
   Platform
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
+import Icon from '@expo/vector-icons/MaterialCommunityIcons';
 
 const { width } = Dimensions.get('window');
 
@@ -42,8 +43,8 @@ const STATUS = {
   CANCELLED: 'CANCELLED',
 };
 
-const BloodRequestStatus = ({ onBack }) => {
-  const [status, setStatus] = useState(STATUS.ACCEPTED); 
+const BloodRequestStatus = ({ onBack, onOpenMenu }) => {
+  const [status, setStatus] = useState(STATUS.ACCEPTED);
   
   // -- Animations --
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -106,11 +107,16 @@ const BloodRequestStatus = ({ onBack }) => {
         
         {/* Header Premium */}
         <Animated.View style={[styles.header, { opacity: fadeAnim, transform: [{ translateY: slideY }] }]}>
-          <View>
-            <Text style={styles.title}>Statut Urgence</Text>
-            <View style={styles.badgeRow}>
-              <View style={styles.bloodBadge}><Text style={styles.bloodBadgeText}>O+</Text></View>
-              <Text style={styles.subtitle}>ID: #REQ-8829</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <TouchableOpacity onPress={onOpenMenu} style={styles.menuButton}>
+              <Icon name="menu" size={32} color={COLORS.secondary} />
+            </TouchableOpacity>
+            <View>
+              <Text style={styles.title}>Statut Urgence</Text>
+              <View style={styles.badgeRow}>
+                <View style={styles.bloodBadge}><Text style={styles.bloodBadgeText}>O+</Text></View>
+                <Text style={styles.subtitle}>ID: #REQ-8829</Text>
+              </View>
             </View>
           </View>
           <TouchableOpacity 
@@ -197,6 +203,9 @@ const styles = StyleSheet.create({
     alignItems: 'center', 
     marginBottom: 32,
     marginTop: Platform.OS === 'android' ? 20 : 0
+  },
+  menuButton: {
+    marginRight: 16,
   },
   title: { fontSize: 28, fontWeight: '900', color: COLORS.secondary, letterSpacing: -1 },
   badgeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
