@@ -73,3 +73,12 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Expo
+.expo/
+.expo-shared/
+web-build/
+
+# Local tools and backups
+adb.cmd
+*.bak

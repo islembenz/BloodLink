@@ -1,1 +1,0 @@
-& 'C:\Program Files\BlueStacks_nxt\HD-Adb.exe' $args
