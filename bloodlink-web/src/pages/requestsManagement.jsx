@@ -82,7 +82,8 @@ const RequestsManagement = () => {
         patientInfo: newReq.patientInfo,
         target: newReq.target,
         requiredPeople: newReq.isUnlimited ? "Illimité" : parseInt(newReq.requiredPeople, 10),
-        bloodType: newReq.bloodType,
+        // Conversion de l'array en string pour le mobile
+        bloodType: newReq.bloodType.length > 0 ? newReq.bloodType.join(", ") : "Tous",
         description: newReq.description,
       };
       
@@ -159,13 +160,9 @@ const RequestsManagement = () => {
               <div className="flex justify-between items-start text-sm">
                 <span className="text-gray-500 mt-1 flex items-center gap-1"><Droplet size={14} className="text-red-500" /> Groupe(s) :</span>
                 <div className="flex flex-wrap gap-1 justify-end max-w-[60%]">
-                  {req.bloodType.length === 0 ? (
-                    <span className="font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">Tous</span>
-                  ) : (
-                    req.bloodType.map(bt => (
-                      <span key={bt} className="font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">{bt}</span>
-                    ))
-                  )}
+                  <span className="font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">
+                    {req.bloodType}
+                  </span>
                 </div>
               </div>
               
