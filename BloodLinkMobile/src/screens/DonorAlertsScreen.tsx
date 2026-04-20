@@ -32,6 +32,7 @@ export default function DonorAlertsScreen({
   onNavigateToStatus?: (requestId: string) => void 
 }) {
   const [activeTab, setActiveTab] = useState<'DISPO' | 'MINE' | 'REQUESTS'>('DISPO');
+  const [subTab, setSubTab]       = useState<'HOSPITAL' | 'CITIZEN'>('HOSPITAL');
   const [allRequests, setAllRequests] = useState<any[]>([]);
   const [myDonations, setMyDonations] = useState<any[]>([]);
   const [myRequests, setMyRequests]   = useState<any[]>([]);
@@ -103,8 +104,11 @@ export default function DonorAlertsScreen({
     !myDonations.some(my => my.id === req.id) && req.requesterId !== currentUser?.uid
   );
 
+  const citizenRequests = availableRequests.filter(req => req.type !== 'HOSPITAL_SOS');
+  const hospitalRequests = availableRequests.filter(req => req.type === 'HOSPITAL_SOS');
+
   const getTabData = () => {
-    if (activeTab === 'DISPO') return availableRequests;
+    if (activeTab === 'DISPO') return subTab === 'HOSPITAL' ? hospitalRequests : citizenRequests;
     if (activeTab === 'MINE')  return myDonations;
     return myRequests;
   };
@@ -129,9 +133,20 @@ export default function DonorAlertsScreen({
             <Text style={[styles.tabText, activeTab === 'MINE' && styles.activeTabText]}>Mes Dons</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.tab, activeTab === 'REQUESTS' && styles.activeTab]} onPress={() => setActiveTab('REQUESTS')}>
-            <Text style={[styles.tabText, activeTab === 'REQUESTS' && styles.activeTabText]}>Mes Alertes</Text>
+            <Text style={[styles.tabText, activeTab === 'REQUESTS' && styles.activeTabText]}>Mes SOS</Text>
           </TouchableOpacity>
         </View>
+
+        {activeTab === 'DISPO' && (
+          <View style={styles.subTabBar}>
+            <TouchableOpacity style={[styles.subTab, subTab === 'HOSPITAL' && styles.activeSubTab]} onPress={() => setSubTab('HOSPITAL')}>
+              <Text style={[styles.subTabText, subTab === 'HOSPITAL' && styles.activeSubTabText]}>🏥 Hôpitaux</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.subTab, subTab === 'CITIZEN' && styles.activeSubTab]} onPress={() => setSubTab('CITIZEN')}>
+              <Text style={[styles.subTabText, subTab === 'CITIZEN' && styles.activeSubTabText]}>👤 Citoyens</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -177,12 +192,21 @@ export default function DonorAlertsScreen({
                 
                 {activeTab === 'MINE' && (
                   <View style={styles.mineActions}>
-                    <TouchableOpacity style={styles.chatBtn} onPress={() => onNavigateToChat?.(`${req.id}_${currentUser?.uid}`, req.requesterId, 'Demandeur')}>
-                      <Icon name="chat-outline" size={20} color={COLORS.secondary} /><Text style={styles.chatBtnText}>Chat</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={styles.waBtn} onPress={() => Linking.openURL(`https://wa.me/${req.requesterPhone?.replace(/\s/g, '')}`)}>
-                      <Icon name="whatsapp" size={20} color="white" /><Text style={styles.waBtnText}>WhatsApp</Text>
-                    </TouchableOpacity>
+                    {req.type !== 'HOSPITAL_SOS' ? (
+                      <>
+                        <TouchableOpacity style={styles.chatBtn} onPress={() => onNavigateToChat?.(`${req.id}_${currentUser?.uid}`, req.requesterId, 'Demandeur')}>
+                          <Icon name="chat-outline" size={20} color={COLORS.secondary} /><Text style={styles.chatBtnText}>Chat</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={styles.waBtn} onPress={() => Linking.openURL(`https://wa.me/${req.requesterPhone?.replace(/\s/g, '')}`)}>
+                          <Icon name="whatsapp" size={20} color="white" /><Text style={styles.waBtnText}>WhatsApp</Text>
+                        </TouchableOpacity>
+                      </>
+                    ) : (
+                      <View style={styles.hospitalNotice}>
+                        <Icon name="information-outline" size={16} color={COLORS.muted} />
+                        <Text style={styles.hospitalNoticeText}>Présentez-vous directement à l'hôpital.</Text>
+                      </View>
+                    )}
                   </View>
                 )}
               </TouchableOpacity>
@@ -204,6 +228,11 @@ const styles = StyleSheet.create({
   activeTab:     { backgroundColor: 'white', elevation: 2, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 4 },
   tabText:       { fontSize: 11, fontWeight: '800', color: COLORS.muted },
   activeTabText: { color: COLORS.secondary },
+  subTabBar:     { flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 5 },
+  subTab:        { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 14, backgroundColor: 'white', borderWidth: 1, borderColor: '#F1F5F9' },
+  activeSubTab:  { backgroundColor: COLORS.secondary, borderColor: COLORS.secondary },
+  subTabText:    { fontSize: 13, fontWeight: '700', color: COLORS.muted },
+  activeSubTabText: { color: 'white' },
   scrollContent: { paddingHorizontal: 20, paddingBottom: 120, paddingTop: 10 },
   card:          { backgroundColor: 'white', borderRadius: 22, padding: 16, marginBottom: 16, borderLeftWidth: 5, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10 },
   cardHeader:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
@@ -225,4 +254,6 @@ const styles = StyleSheet.create({
   waBtnText:     { fontSize: 12, fontWeight: '700', color: 'white' },
   emptyState:    { flex: 1, alignItems: 'center', marginTop: 60 },
   emptyTitle:    { fontSize: 16, fontWeight: '800', color: COLORS.secondary, marginTop: 15 },
+  hospitalNotice: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#F8FAFC', padding: 10, borderRadius: 10 },
+  hospitalNoticeText: { fontSize: 12, color: COLORS.muted, fontWeight: '600' },
 });

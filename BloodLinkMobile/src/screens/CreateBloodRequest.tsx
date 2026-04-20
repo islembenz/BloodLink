@@ -71,6 +71,7 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
         requiredPeople: parseInt(requiredPeople, 10) || 1,
         notes:      notes.trim(),
         status:     'PENDING',
+        type:       'CITIZEN_SOS',
         requesterId: user?.uid || 'anonymous',
         createdAt:  serverTimestamp(),
       });
