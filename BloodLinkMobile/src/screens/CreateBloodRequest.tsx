@@ -181,14 +181,26 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
                  style={styles.input}
                  keyboardType="numeric"
                  value={requiredPeople}
+                 maxLength={2}
                  onChangeText={(val) => {
-                    const n = parseInt(val, 10);
-                    if (n > 30) setRequiredPeople('30');
-                    else setRequiredPeople(val);
+                    const cleaned = val.replace(/[^0-9]/g, '');
+                    if (cleaned === '') {
+                      setRequiredPeople('');
+                      return;
+                    }
+                    const n = parseInt(cleaned, 10);
+                    if (n > 30) {
+                      setRequiredPeople('30');
+                    } else {
+                      setRequiredPeople(cleaned);
+                    }
                  }}
                  placeholderTextColor="#94A3B8"
               />
            </View>
+           <Text style={styles.limitNotice}>
+             * La limite maximale est de 30 donneurs par alerte.
+           </Text>
         </View>
 
         {/* Hospital Selector */}
@@ -263,6 +275,7 @@ const styles = StyleSheet.create({
 
   section:          { marginBottom: 28 },
   sectionTitle:     { fontSize: 14, fontWeight: '800', color: '#64748B', marginBottom: 16, textTransform: 'uppercase', letterSpacing: 0.5 },
+  limitNotice:      { fontSize: 11, color: '#E63946', fontStyle: 'italic', marginTop: 4, fontWeight: '600' },
 
   urgencyRow:       { flexDirection: 'row', justifyContent: 'space-between' },
   urgencyCard:      { flex: 1, marginHorizontal: 4, paddingVertical: 12, borderRadius: 12, backgroundColor: 'white', alignItems: 'center', borderWidth: 1.5, borderColor: '#E2E8F0' },
