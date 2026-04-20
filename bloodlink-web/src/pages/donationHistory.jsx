@@ -3,6 +3,7 @@ import {
   Activity, CheckCircle2, Clock, XCircle, FileText, Printer, ScanLine, XSquare,
   Search, MapPin, Building2, Calendar, Droplet, Download, FilterX, User, ArrowRight
 } from 'lucide-react';
+import * as XLSX from 'xlsx';
 
 // ─── Données fictives (à remplacer par Firestore plus tard) ───────────────────
 const MOCK_DONATIONS = [
@@ -353,6 +354,44 @@ const DonationHistory = () => {
 
   const hasActiveFilters = search || filterBlood.length > 0 || filterCity || filterHospital || filterStatus || filterDateFrom || filterDateTo;
 
+  // ── Fonction d'Exportation Excel (.xlsx) ────────────────────────────────────
+  const handleExportExcel = () => {
+    if (filtered.length === 0) return alert("Aucune donnée à exporter.");
+
+    // Préparation des données formatées pour Excel
+    const data = filtered.map(d => ({
+      "Référence ID": `BL-DN-${d.id.toString().padStart(5, '0')}`,
+      "Nom du Donneur": d.donor,
+      "Groupe Sanguin": d.bloodType,
+      "Ville": d.city,
+      "Établissement / Hôpital": d.hospital,
+      "Date du Don": d.date,
+      "Statut": d.status,
+      "Téléphone": d.phone
+    }));
+
+    // Création de la feuille et du classeur
+    const worksheet = XLSX.utils.json_to_sheet(data);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Historique des Dons");
+
+    // Ajustement automatique de la largeur des colonnes
+    const wscols = [
+      { wch: 15 }, // ID
+      { wch: 25 }, // Nom
+      { wch: 15 }, // Groupe
+      { wch: 15 }, // Ville
+      { wch: 30 }, // Hôpital
+      { wch: 12 }, // Date
+      { wch: 12 }, // Statut
+      { wch: 15 }  // Téléphone
+    ];
+    worksheet['!cols'] = wscols;
+
+    // Génération du fichier et téléchargement
+    XLSX.writeFile(workbook, `BloodLink_Export_Dons_${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 p-6 font-sans print:bg-white print:p-0">
 
@@ -372,8 +411,11 @@ const DonationHistory = () => {
             </button>
           )}
           {!selectedDonation && (
-            <button className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-lg font-semibold transition shadow-sm text-sm">
-              <Download size={16} /> Exporter CSV
+            <button 
+              onClick={handleExportExcel}
+              className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-lg font-semibold transition shadow-sm text-sm"
+            >
+              <Download size={16} /> Exporter Excel
             </button>
           )}
         </div>
