@@ -6,20 +6,23 @@ import {
   TouchableOpacity,
   TextInput,
   ScrollView,
-  SafeAreaView,
-  Animated,
+  ActivityIndicator,
   Dimensions,
-  Platform,
+  Animated,
+  Alert,
   StatusBar
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from '@expo/vector-icons/MaterialCommunityIcons';
+import { auth, db } from '../api/firebaseConfig';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 const { width } = Dimensions.get('window');
 
 const THEMES = {
-  URGENT: { primary: '#E63946', bg: '#FEF2F2', text: '#7F1D1D' },
+  URGENT:   { primary: '#E63946', bg: '#FEF2F2', text: '#7F1D1D' },
   MODERATE: { primary: '#F59E0B', bg: '#FFFBEB', text: '#78350F' },
-  NORMAL: { primary: '#1D3557', bg: '#F1F5F9', text: '#1E293B' },
+  NORMAL:   { primary: '#1D3557', bg: '#F1F5F9', text: '#1E293B' },
 };
 
 const BLOOD_GROUPS = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
@@ -31,10 +34,12 @@ const HOSPITALS = [
 ];
 
 const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
-  const [urgency, setUrgency] = useState('NORMAL');
-  const [selectedGroup, setSelectedGroup] = useState('');
+  const [urgency, setUrgency]               = useState('NORMAL');
+  const [selectedGroup, setSelectedGroup]   = useState('');
   const [selectedHospital, setSelectedHospital] = useState('');
-  
+  const [notes, setNotes]                   = useState('');
+  const [loading, setLoading]               = useState(false);
+
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -43,15 +48,47 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
 
   const currentTheme = THEMES[urgency];
 
+  // ─── Soumission vers Firestore ─────────────────────────────────────────────
+  const handleSubmit = async () => {
+    if (!selectedGroup || !selectedHospital) {
+      Alert.alert('Champs requis', 'Veuillez choisir un groupe sanguin et un établissement.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const user = auth.currentUser;
+
+      const docRef = await addDoc(collection(db, 'bloodRequests'), {
+        urgency,
+        bloodType:  selectedGroup,
+        hospital:   selectedHospital,
+        notes:      notes.trim(),
+        status:     'PENDING',
+        requesterId: user?.uid || 'anonymous',
+        createdAt:  serverTimestamp(),
+      });
+
+      // Passe l'ID du document au parent pour la page de statut
+      onBroadcast(docRef.id);
+
+    } catch (error: any) {
+      Alert.alert("Erreur", error.message || "Impossible d'envoyer la demande.");
+    } finally {
+      setLoading(false);
+    }
+  };
+  // ──────────────────────────────────────────────────────────────────────────
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: currentTheme.bg }]}>
       <StatusBar barStyle="dark-content" />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        
+
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={onOpenMenu} style={styles.menuButton}>
-            <Icon name="menu" size={32} color="#1E293B" />
+          <TouchableOpacity onPress={onBack} style={styles.menuButton}>
+            <Icon name="arrow-left" size={28} color="#1E293B" />
           </TouchableOpacity>
           <Animated.View style={{ opacity: fadeAnim, flex: 1 }}>
             <Text style={styles.title}>Nouvelle Demande</Text>
@@ -80,7 +117,7 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
 
         {/* Blood Group Grid */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Groupe Sanguin</Text>
+          <Text style={styles.sectionTitle}>Groupe Sanguin Requis</Text>
           <View style={styles.groupGrid}>
             {BLOOD_GROUPS.map((group) => (
               <TouchableOpacity
@@ -97,7 +134,7 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
           </View>
         </View>
 
-        {/* Hospital List Selector */}
+        {/* Hospital Selector */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Établissement</Text>
           <View style={styles.hospitalList}>
@@ -113,33 +150,45 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
                 <View style={[styles.radioCircle, selectedHospital === hosp && { borderColor: currentTheme.primary }]}>
                   {selectedHospital === hosp && <View style={[styles.radioInner, { backgroundColor: currentTheme.primary }]} />}
                 </View>
-                <Text style={[styles.hospitalName, selectedHospital === hosp && { color: currentTheme.primary }]}>{hosp}</Text>
+                <Text style={[styles.hospitalName, selectedHospital === hosp && { color: currentTheme.primary, fontWeight: '700' }]}>{hosp}</Text>
               </TouchableOpacity>
             ))}
           </View>
         </View>
 
-        {/* Reason Section */}
+        {/* Notes complémentaires */}
         <View style={styles.mainCard}>
-           <Text style={styles.inputLabel}>Informations complémentaires</Text>
-           <View style={styles.inputWrapper}>
-              <TextInput
-                placeholder="Ex: Chirurgie urgente..."
-                style={styles.input}
-                multiline
-                placeholderTextColor="#94A3B8"
-              />
-           </View>
+          <Text style={styles.inputLabel}>Informations complémentaires</Text>
+          <View style={styles.inputWrapper}>
+            <TextInput
+              placeholder="Ex: Chirurgie urgente, patient en salle 3..."
+              style={styles.input}
+              multiline
+              value={notes}
+              onChangeText={setNotes}
+              placeholderTextColor="#94A3B8"
+            />
+          </View>
         </View>
 
-        {/* Action Button */}
-        <TouchableOpacity 
-          style={[styles.submitButton, { backgroundColor: currentTheme.primary, opacity: (!selectedGroup || !selectedHospital) ? 0.5 : 1 }]}
-          onPress={() => onBroadcast()}
-          disabled={!selectedGroup || !selectedHospital}
+        {/* Bouton de soumission */}
+        <TouchableOpacity
+          style={[
+            styles.submitButton,
+            { backgroundColor: currentTheme.primary, opacity: (!selectedGroup || !selectedHospital || loading) ? 0.6 : 1 }
+          ]}
+          onPress={handleSubmit}
+          disabled={!selectedGroup || !selectedHospital || loading}
           activeOpacity={0.9}
         >
-          <Text style={styles.submitButtonText}>Diffuser la demande</Text>
+          {loading ? (
+            <ActivityIndicator color="white" size="small" />
+          ) : (
+            <>
+              <Icon name="broadcast" size={22} color="white" style={{ marginRight: 10 }} />
+              <Text style={styles.submitButtonText}>Diffuser la demande</Text>
+            </>
+          )}
         </TouchableOpacity>
 
       </ScrollView>
@@ -148,37 +197,37 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  scrollContent: { padding: 24, paddingBottom: 140 },
-  header: { marginBottom: 32, flexDirection: 'row', alignItems: 'center' },
-  menuButton: { marginRight: 16 },
-  title: { fontSize: 32, fontWeight: '900', color: '#1E293B', letterSpacing: -1 },
-  subtitle: { fontSize: 16, color: '#64748B', marginTop: 4 },
-  
-  section: { marginBottom: 28 },
-  sectionTitle: { fontSize: 14, fontWeight: '800', color: '#64748B', marginBottom: 16, textTransform: 'uppercase' },
+  container:        { flex: 1 },
+  scrollContent:    { padding: 24, paddingBottom: 140 },
+  header:           { marginBottom: 32, flexDirection: 'row', alignItems: 'center' },
+  menuButton:       { marginRight: 16 },
+  title:            { fontSize: 32, fontWeight: '900', color: '#1E293B', letterSpacing: -1 },
+  subtitle:         { fontSize: 16, color: '#64748B', marginTop: 4 },
 
-  urgencyRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  urgencyCard: { flex: 1, marginHorizontal: 4, paddingVertical: 12, borderRadius: 12, backgroundColor: 'white', alignItems: 'center', borderWidth: 1.5, borderColor: '#E2E8F0' },
-  urgencyLabel: { fontWeight: '700', fontSize: 12, color: '#64748B' },
+  section:          { marginBottom: 28 },
+  sectionTitle:     { fontSize: 14, fontWeight: '800', color: '#64748B', marginBottom: 16, textTransform: 'uppercase', letterSpacing: 0.5 },
 
-  groupGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  groupButton: { width: '23%', aspectRatio: 1, backgroundColor: 'white', borderRadius: 16, justifyContent: 'center', alignItems: 'center', marginBottom: 12, borderWidth: 1.5, borderColor: '#E2E8F0' },
-  groupButtonText: { fontSize: 18, fontWeight: '800', color: '#1E293B' },
+  urgencyRow:       { flexDirection: 'row', justifyContent: 'space-between' },
+  urgencyCard:      { flex: 1, marginHorizontal: 4, paddingVertical: 12, borderRadius: 12, backgroundColor: 'white', alignItems: 'center', borderWidth: 1.5, borderColor: '#E2E8F0' },
+  urgencyLabel:     { fontWeight: '700', fontSize: 12, color: '#64748B' },
 
-  hospitalList: { gap: 10 },
-  hospitalCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'white', padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: '#E2E8F0' },
-  radioCircle: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: '#E2E8F0', marginRight: 12, justifyContent: 'center', alignItems: 'center' },
-  radioInner: { width: 10, height: 10, borderRadius: 5 },
-  hospitalName: { fontSize: 15, fontWeight: '600', color: '#475569' },
+  groupGrid:        { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  groupButton:      { width: '23%', aspectRatio: 1, backgroundColor: 'white', borderRadius: 16, justifyContent: 'center', alignItems: 'center', marginBottom: 12, borderWidth: 1.5, borderColor: '#E2E8F0' },
+  groupButtonText:  { fontSize: 18, fontWeight: '800', color: '#1E293B' },
 
-  mainCard: { backgroundColor: 'white', borderRadius: 20, padding: 20, marginBottom: 24 },
-  inputLabel: { fontSize: 14, fontWeight: '700', color: '#475569', marginBottom: 12 },
-  inputWrapper: { backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, height: 80 },
-  input: { fontSize: 15, color: '#1E293B' },
+  hospitalList:     { gap: 10 },
+  hospitalCard:     { flexDirection: 'row', alignItems: 'center', backgroundColor: 'white', padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: '#E2E8F0' },
+  radioCircle:      { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: '#E2E8F0', marginRight: 12, justifyContent: 'center', alignItems: 'center' },
+  radioInner:       { width: 10, height: 10, borderRadius: 5 },
+  hospitalName:     { fontSize: 15, fontWeight: '600', color: '#475569' },
 
-  submitButton: { height: 64, borderRadius: 20, justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 15, elevation: 8 },
-  submitButtonText: { color: 'white', fontSize: 18, fontWeight: '800' }
+  mainCard:         { backgroundColor: 'white', borderRadius: 20, padding: 20, marginBottom: 24 },
+  inputLabel:       { fontSize: 14, fontWeight: '700', color: '#475569', marginBottom: 12 },
+  inputWrapper:     { backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, minHeight: 80 },
+  input:            { fontSize: 15, color: '#1E293B' },
+
+  submitButton:     { height: 64, borderRadius: 20, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 15, elevation: 8 },
+  submitButtonText: { color: 'white', fontSize: 18, fontWeight: '800' },
 });
 
 export default CreateBloodRequest;

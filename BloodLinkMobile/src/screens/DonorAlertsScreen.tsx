@@ -1,0 +1,224 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View, Text, StyleSheet, ScrollView, TouchableOpacity,
+  StatusBar, ActivityIndicator, Alert, Linking, Dimensions
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Icon from '@expo/vector-icons/MaterialCommunityIcons';
+import { auth, db } from '../api/firebaseConfig';
+import {
+  collection, query, where, onSnapshot,
+  doc, serverTimestamp, getDoc, collectionGroup, setDoc
+} from 'firebase/firestore';
+
+const { width } = Dimensions.get('window');
+
+const COLORS = {
+  primary: '#E63946', secondary: '#1D3557', background: '#F8FAFC',
+  white: '#FFFFFF', muted: '#64748B', success: '#10B981', warning: '#F59E0B'
+};
+
+const URGENCY_CONFIG = {
+  URGENT:   { color: '#E63946', bg: '#FEF2F2', icon: 'alert-circle',  label: 'URGENT' },
+  MODERATE: { color: '#F59E0B', bg: '#FFFBEB', icon: 'alert',         label: 'MODÉRÉ' },
+  NORMAL:   { color: '#10B981', bg: '#F0FDF4', icon: 'information',   label: 'NORMAL' },
+};
+
+export default function DonorAlertsScreen({ 
+  onNavigateToChat,
+  onNavigateToStatus 
+}: { 
+  onNavigateToChat?: (chatId: string, otherUserId: string, otherUserName: string) => void,
+  onNavigateToStatus?: (requestId: string) => void 
+}) {
+  const [activeTab, setActiveTab] = useState<'DISPO' | 'MINE' | 'REQUESTS'>('DISPO');
+  const [allRequests, setAllRequests] = useState<any[]>([]);
+  const [myDonations, setMyDonations] = useState<any[]>([]);
+  const [myRequests, setMyRequests]   = useState<any[]>([]);
+  const [loading, setLoading]     = useState(true);
+  const [accepting, setAccepting] = useState<string | null>(null);
+  const [userData, setUserData]   = useState<any>(null);
+
+  const currentUser = auth.currentUser;
+
+  useEffect(() => {
+    if (!currentUser) return;
+
+    // 1. Charger Profil
+    getDoc(doc(db, 'users', currentUser.uid)).then(snap => {
+      if (snap.exists()) setUserData(snap.data());
+    });
+
+    // 2. Écouter TOUTES les demandes PENDING
+    const qAll = query(collection(db, 'bloodRequests'), where('status', '==', 'PENDING'));
+    const unsubAll = onSnapshot(qAll, snap => {
+      setAllRequests(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      setLoading(false);
+    });
+
+    // 3. Écouter MES engagements (Dons acceptés)
+    const qDonations = query(collectionGroup(db, 'acceptances'), where('donorId', '==', currentUser.uid));
+    const unsubDonations = onSnapshot(qDonations, async (snap) => {
+      const acceptedIds = snap.docs.map(d => d.ref.parent.parent?.id);
+      const list: any[] = [];
+      for (const id of acceptedIds) {
+        if (id) {
+          const d = await getDoc(doc(db, 'bloodRequests', id));
+          if (d.exists()) list.push({ id: d.id, ...d.data() });
+        }
+      }
+      setMyDonations(list);
+    });
+
+    // 4. Écouter MES propres demandes créées (Mes Alertes)
+    const qRequests = query(collection(db, 'bloodRequests'), where('requesterId', '==', currentUser.uid));
+    const unsubRequests = onSnapshot(qRequests, snap => {
+      setMyRequests(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a:any, b:any) => b.createdAt?.seconds - a.createdAt?.seconds));
+    });
+
+    return () => { unsubAll(); unsubDonations(); unsubRequests(); };
+  }, []);
+
+  const handleAccept = async (request: any) => {
+    if (!currentUser || !userData) return;
+    setAccepting(request.id);
+    try {
+      await setDoc(doc(db, 'bloodRequests', request.id, 'acceptances', currentUser.uid), {
+        donorId:    currentUser.uid,
+        donorName:  userData.fullName || 'Donneur',
+        bloodType:  userData.bloodType || '?',
+        phone:      userData.phone || '',
+        email:      currentUser.email,
+        acceptedAt: serverTimestamp(),
+      });
+      setActiveTab('MINE');
+    } catch (e: any) {
+      Alert.alert('Erreur', e.message);
+    } finally {
+      setAccepting(null);
+    }
+  };
+
+  const availableRequests = allRequests.filter(req => 
+    !myDonations.some(my => my.id === req.id) && req.requesterId !== currentUser?.uid
+  );
+
+  const getTabData = () => {
+    if (activeTab === 'DISPO') return availableRequests;
+    if (activeTab === 'MINE')  return myDonations;
+    return myRequests;
+  };
+
+  const currentData = getTabData();
+
+  if (loading) {
+    return <View style={styles.center}><ActivityIndicator size="large" color={COLORS.primary} /></View>;
+  }
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" />
+
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Centre d'Alertes</Text>
+        <View style={styles.tabBar}>
+          <TouchableOpacity style={[styles.tab, activeTab === 'DISPO' && styles.activeTab]} onPress={() => setActiveTab('DISPO')}>
+            <Text style={[styles.tabText, activeTab === 'DISPO' && styles.activeTabText]}>Exploration</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.tab, activeTab === 'MINE' && styles.activeTab]} onPress={() => setActiveTab('MINE')}>
+            <Text style={[styles.tabText, activeTab === 'MINE' && styles.activeTabText]}>Mes Dons</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.tab, activeTab === 'REQUESTS' && styles.activeTab]} onPress={() => setActiveTab('REQUESTS')}>
+            <Text style={[styles.tabText, activeTab === 'REQUESTS' && styles.activeTabText]}>Mes Alertes</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {currentData.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Icon name="bell-off-outline" size={60} color={COLORS.muted + '40'} />
+            <Text style={styles.emptyTitle}>Rien à afficher ici</Text>
+          </View>
+        ) : (
+          currentData.map(req => {
+            const cfg = URGENCY_CONFIG[req.urgency] || URGENCY_CONFIG.NORMAL;
+            return (
+              <TouchableOpacity 
+                key={req.id} 
+                style={[styles.card, { borderLeftColor: cfg.color }]}
+                disabled={activeTab !== 'REQUESTS'}
+                onPress={() => activeTab === 'REQUESTS' && onNavigateToStatus?.(req.id)}
+              >
+                <View style={styles.cardHeader}>
+                  <View style={[styles.urgencyBadge, { backgroundColor: cfg.bg }]}>
+                    <Icon name={cfg.icon} size={14} color={cfg.color} />
+                    <Text style={[styles.urgencyText, { color: cfg.color }]}>{cfg.label}</Text>
+                  </View>
+                  {activeTab === 'REQUESTS' && <Icon name="chevron-right" size={20} color={COLORS.muted} />}
+                </View>
+
+                <View style={styles.cardBody}>
+                   <View style={styles.bloodTypeBox}><Text style={styles.bloodTypeText}>{req.bloodType}</Text></View>
+                   <View style={styles.infoCol}>
+                      <Text style={styles.hospitalText} numberOfLines={1}>{req.hospital}</Text>
+                      <Text style={styles.notesText}>{req.status === 'COMPLETED' ? 'Terminé' : 'En cours'}</Text>
+                   </View>
+                </View>
+
+                {activeTab === 'DISPO' && (
+                  <TouchableOpacity style={[styles.mainBtn, { backgroundColor: cfg.color }]} onPress={() => handleAccept(req)} disabled={accepting === req.id}>
+                    {accepting === req.id ? <ActivityIndicator color="white" /> : <><Icon name="check-bold" size={18} color="white" /><Text style={styles.btnText}>Accepter le don</Text></>}
+                  </TouchableOpacity>
+                )}
+                
+                {activeTab === 'MINE' && (
+                  <View style={styles.mineActions}>
+                    <TouchableOpacity style={styles.chatBtn} onPress={() => onNavigateToChat?.(`${req.id}_${currentUser?.uid}`, req.requesterId, 'Demandeur')}>
+                      <Icon name="chat-outline" size={20} color={COLORS.secondary} /><Text style={styles.chatBtnText}>Chat</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={styles.waBtn} onPress={() => Linking.openURL(`https://wa.me/${req.requesterPhone?.replace(/\s/g, '')}`)}>
+                      <Icon name="whatsapp" size={20} color="white" /><Text style={styles.waBtnText}>WhatsApp</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </TouchableOpacity>
+            );
+          })
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container:     { flex: 1, backgroundColor: COLORS.background },
+  center:        { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  header:        { paddingHorizontal: 20, paddingTop: 20 },
+  headerTitle:   { fontSize: 26, fontWeight: '900', color: COLORS.secondary, marginBottom: 15 },
+  tabBar:        { flexDirection: 'row', backgroundColor: '#E2E8F0', borderRadius: 12, padding: 4, marginBottom: 10 },
+  tab:           { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 10 },
+  activeTab:     { backgroundColor: 'white', elevation: 2, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 4 },
+  tabText:       { fontSize: 11, fontWeight: '800', color: COLORS.muted },
+  activeTabText: { color: COLORS.secondary },
+  scrollContent: { paddingHorizontal: 20, paddingBottom: 120, paddingTop: 10 },
+  card:          { backgroundColor: 'white', borderRadius: 22, padding: 16, marginBottom: 16, borderLeftWidth: 5, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10 },
+  cardHeader:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  urgencyBadge:  { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  urgencyText:   { fontSize: 10, fontWeight: '900' },
+  cardBody:      { flexDirection: 'row', marginBottom: 12, gap: 12 },
+  bloodTypeBox:  { width: 44, height: 44, borderRadius: 12, backgroundColor: '#FEF2F2', justifyContent: 'center', alignItems: 'center' },
+  bloodTypeText: { fontSize: 16, fontWeight: '900', color: COLORS.primary },
+  infoCol:       { flex: 1, justifyContent: 'center' },
+  hospitalText:  { fontSize: 15, fontWeight: '700', color: COLORS.secondary },
+  notesText:     { fontSize: 12, color: COLORS.muted },
+  mainBtn:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 44, borderRadius: 10, gap: 8 },
+  btnText:       { color: 'white', fontWeight: '800', fontSize: 14 },
+  mineActions:   { flexDirection: 'row', gap: 10 },
+  chatBtn:       { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 42, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', gap: 6 },
+  chatBtnText:   { fontSize: 12, fontWeight: '700', color: COLORS.secondary },
+  waBtn:         { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 42, borderRadius: 10, backgroundColor: '#25D366', gap: 6 },
+  waBtnText:     { fontSize: 12, fontWeight: '700', color: 'white' },
+  emptyState:    { flex: 1, alignItems: 'center', marginTop: 60 },
+  emptyTitle:    { fontSize: 16, fontWeight: '800', color: COLORS.secondary, marginTop: 15 },
+});

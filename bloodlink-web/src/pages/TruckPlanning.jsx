@@ -14,6 +14,7 @@ import {
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
+import { INITIAL_CENTERS } from './CenterManagement';
 
 // Correction de l'icône Leaflet
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
@@ -37,7 +38,7 @@ function ChangeView({ center }) {
 const TruckPlanning = () => {
     const [locations, setLocations] = useState([]);
     const [editingId, setEditingId] = useState(null);
-    const [formData, setFormData] = useState({ name: '', day: 'Lundi', hours: '' });
+    const [formData, setFormData] = useState({ name: '', centerId: '', day: 'Lundi', hours: '' });
 
     // États pour l'autocomplétion
     const [addressQuery, setAddressQuery] = useState('');
@@ -137,7 +138,7 @@ const TruckPlanning = () => {
                     createdAt: new Date()
                 });
             }
-            setFormData({ name: '', day: 'Lundi', hours: '' });
+            setFormData({ name: '', centerId: '', day: 'Lundi', hours: '' });
             setSelectedCoords(null);
             setAddressQuery('');
         } catch (error) {
@@ -153,7 +154,7 @@ const TruckPlanning = () => {
 
     const handleEditClick = (loc) => {
         setEditingId(loc.id);
-        setFormData({ name: loc.name, day: loc.day, hours: loc.hours });
+        setFormData({ name: loc.name, centerId: loc.centerId || '', day: loc.day, hours: loc.hours });
         setSelectedCoords({ lat: loc.lat, lng: loc.lng });
         // On scroll vers le haut pour voir le formulaire
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -161,7 +162,7 @@ const TruckPlanning = () => {
 
     const cancelEdit = () => {
         setEditingId(null);
-        setFormData({ name: '', day: 'Lundi', hours: '' });
+        setFormData({ name: '', centerId: '', day: 'Lundi', hours: '' });
         setSelectedCoords(null);
     };
 
@@ -217,6 +218,20 @@ const TruckPlanning = () => {
                         />
                     </div>
 
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700">Entité Responsable</label>
+                        <select
+                            className="w-full p-2 border rounded mt-1 shadow-sm outline-none focus:ring-2 focus:ring-red-400"
+                            value={formData.centerId}
+                            onChange={(e) => setFormData({...formData, centerId: e.target.value})}
+                        >
+                            <option value="">-- Sans entité assignée --</option>
+                            {INITIAL_CENTERS.filter(c => c.status === "Actif").map(c => (
+                                <option key={c.id} value={c.id}>{c.name} ({c.type})</option>
+                            ))}
+                        </select>
+                    </div>
+
                     <div className="flex gap-2">
                         <div className="flex-1">
                             <label className="block text-sm font-medium text-gray-700">Jour</label>
@@ -240,10 +255,17 @@ const TruckPlanning = () => {
 
                 <div className="space-y-3">
                     <h3 className="text-lg font-semibold text-gray-700 border-b pb-2">Planning actuel</h3>
-                    {locations.map(loc => (
+                    {locations.map(loc => {
+                        const assignedCenter = INITIAL_CENTERS.find(c => c.id.toString() === loc.centerId?.toString());
+                        return (
                         <div key={loc.id} className={`p-4 border rounded-lg flex justify-between items-center bg-white shadow-sm transition-all ${editingId === loc.id ? 'border-blue-500 ring-2 ring-blue-100' : 'hover:border-gray-300'}`}>
                             <div>
                                 <p className="font-bold text-gray-800">{loc.name}</p>
+                                {assignedCenter && (
+                                    <p className="text-xs text-red-600 font-bold bg-red-50 inline-block px-2 py-0.5 rounded mt-1 mb-1">
+                                        🏥 {assignedCenter.name}
+                                    </p>
+                                )}
                                 <p className="text-sm text-gray-500 font-medium">{loc.day} • {loc.hours}</p>
                             </div>
                             <div className="flex gap-4">
@@ -251,7 +273,8 @@ const TruckPlanning = () => {
                                 <button onClick={() => handleDelete(loc.id)} className="text-red-500 hover:text-red-700 text-sm font-bold">Supprimer</button>
                             </div>
                         </div>
-                    ))}
+                        );
+                    })}
                     {locations.length === 0 && <p className="text-center text-gray-400 py-10">Aucun camion planifié.</p>}
                 </div>
             </div>
@@ -269,17 +292,25 @@ const TruckPlanning = () => {
                         </Marker>
                     )}
 
-                    {locations.map(loc => (
+                    {locations.map(loc => {
+                        const assignedCenter = INITIAL_CENTERS.find(c => c.id.toString() === loc.centerId?.toString());
+                        return (
                         <Marker key={loc.id} position={[loc.lat, loc.lng]}>
                             <Popup>
                                 <div className="p-1">
                                     <strong className="text-red-600 text-lg">{loc.name}</strong><br/>
+                                    {assignedCenter && (
+                                        <div className="text-xs text-gray-600 mb-1 border-b pb-1">
+                                            Géré par: <b>{assignedCenter.name}</b>
+                                        </div>
+                                    )}
                                     <span className="font-bold">{loc.day}</span><br/>
                                     <span>🕒 {loc.hours}</span>
                                 </div>
                             </Popup>
                         </Marker>
-                    ))}
+                        );
+                    })}
                 </MapContainer>
             </div>
         </div>
