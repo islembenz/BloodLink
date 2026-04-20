@@ -7,7 +7,8 @@ import {
   TouchableOpacity, 
   Text,
   Dimensions,
-  Platform 
+  Platform,
+  Alert
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@expo/vector-icons/MaterialCommunityIcons';
@@ -21,6 +22,9 @@ import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import EligibilityQuizScreen from './src/screens/EligibilityQuizScreen';
 import HistoryScreen from './src/screens/HistoryScreen';
+
+// Import API
+import { registerDonor } from './src/api/authService';
 
 const { width } = Dimensions.get('window');
 
@@ -39,13 +43,36 @@ function AppContent() {
   const [currentScreen, setCurrentScreen] = useState('LOGIN');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [userEligible, setUserEligible] = useState(true);
+  const [tempRegData, setTempRegData] = useState<any>(null);
+
+  const handleFinalizeRegister = async (eligible: boolean) => {
+    if (!tempRegData) return;
+    
+    setUserEligible(eligible);
+    
+    // Appel réel à Firebase pour créer l'utilisateur
+    const result = await registerDonor(
+      tempRegData.email, 
+      tempRegData.password, 
+      tempRegData.name, 
+      tempRegData.bloodType
+    );
+
+    if (result.success) {
+      setIsAuthenticated(true);
+      setCurrentScreen('HOME');
+    } else {
+      Alert.alert("Erreur d'inscription", result.error);
+      setCurrentScreen('REGISTER');
+    }
+  };
 
   const renderScreen = () => {
     if (!isAuthenticated) {
       switch (currentScreen) {
         case 'LOGIN': return <LoginScreen onLogin={() => setIsAuthenticated(true)} onGoToRegister={() => setCurrentScreen('REGISTER')} />;
-        case 'REGISTER': return <RegisterScreen onNext={() => setCurrentScreen('QUIZ')} onBack={() => setCurrentScreen('LOGIN')} />;
-        case 'QUIZ': return <EligibilityQuizScreen onComplete={(eligible) => { setUserEligible(eligible); setIsAuthenticated(true); }} onBack={() => setCurrentScreen('REGISTER')} />;
+        case 'REGISTER': return <RegisterScreen onNext={(data) => { setTempRegData(data); setCurrentScreen('QUIZ'); }} onBack={() => setCurrentScreen('LOGIN')} />;
+        case 'QUIZ': return <EligibilityQuizScreen onComplete={handleFinalizeRegister} onBack={() => setCurrentScreen('REGISTER')} />;
       }
     }
 
@@ -53,20 +80,8 @@ function AppContent() {
       case 'HOME': return <HomeScreen eligible={userEligible} onNavigate={(s) => setCurrentScreen(s)} />;
       case 'CREATE': return <CreateBloodRequest onBroadcast={() => setCurrentScreen('STATUS')} />;
       case 'STATUS': return <BloodRequestStatus onBack={() => setCurrentScreen('HOME')} />;
-      case 'HISTORY': 
-        return <HistoryScreen onBack={() => setCurrentScreen('PROFILE')} />;
-      case 'PROFILE': 
-        return <ProfileScreen 
-                  onGoToHistory={() => {
-                    console.log("Navigating to HISTORY");
-                    // Alert.alert("Navigation", "Vers Historique..."); // Temporaire pour test
-                    setCurrentScreen('HISTORY');
-                  }} 
-                  onLogout={() => {
-                    setIsAuthenticated(false);
-                    setCurrentScreen('LOGIN');
-                  }} 
-                />;
+      case 'HISTORY': return <HistoryScreen onBack={() => setCurrentScreen('PROFILE')} />;
+      case 'PROFILE': return <ProfileScreen onGoToHistory={() => setCurrentScreen('HISTORY')} onLogout={() => { setIsAuthenticated(false); setCurrentScreen('LOGIN'); }} />;
       default: return <HomeScreen eligible={userEligible} onNavigate={(s) => setCurrentScreen(s)} />;
     }
   };

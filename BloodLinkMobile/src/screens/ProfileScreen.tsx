@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   StyleSheet, 
   Text, 
@@ -10,7 +10,8 @@ import {
   TextInput,
   Switch,
   Alert,
-  Dimensions
+  Dimensions,
+  ActivityIndicator
 } from 'react-native';
 import { 
   User, 
@@ -24,6 +25,8 @@ import {
   ChevronRight,
   History,
 } from 'lucide-react-native';
+import { auth, db } from '../api/firebaseConfig';
+import { doc, onSnapshot } from 'firebase/firestore';
 
 const { width } = Dimensions.get('window');
 
@@ -39,9 +42,27 @@ const COLORS = {
 };
 
 export default function ProfileScreen({ onLogout, onGoToHistory }: { onLogout?: () => void, onGoToHistory?: () => void }) {
-  const [email, setEmail] = useState('pierre.dupont@email.com');
-  const [phone, setPhone] = useState('+216 22 123 456');
+  const [userData, setUserData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
   const [isNotificationsEnabled, setIsNotificationsEnabled] = useState(true);
+
+  useEffect(() => {
+    const user = auth.currentUser;
+    if (user) {
+      const unsubscribe = onSnapshot(doc(db, "users", user.uid), (docSnap) => {
+        if (docSnap.exists()) {
+          setUserData(docSnap.data());
+        }
+        setLoading(false);
+      }, (error) => {
+        console.log("Error profile snapshot:", error);
+        setLoading(false);
+      });
+      return () => unsubscribe();
+    } else {
+      setLoading(false);
+    }
+  }, []);
 
   const confirmLogout = () => {
     Alert.alert(
@@ -53,6 +74,14 @@ export default function ProfileScreen({ onLogout, onGoToHistory }: { onLogout?: 
       ]
     );
   };
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -70,32 +99,30 @@ export default function ProfileScreen({ onLogout, onGoToHistory }: { onLogout?: 
                     <Camera size={16} color="white" />
                  </TouchableOpacity>
               </View>
-              <Text style={styles.userName}>Pierre Dupont</Text>
+              <Text style={styles.userName}>{userData?.fullName || 'Utilisateur'}</Text>
               <View style={styles.levelBadge}>
-                 <Text style={styles.levelText}>🔥 NIVEAU 3 • SAUVEUR</Text>
+                 <Text style={styles.levelText}>🔥 NIVEAU 1 • SAUVEUR</Text>
               </View>
            </View>
         </View>
 
         <View style={styles.body}>
           
-          {/* Statistiques */}
           <View style={styles.statsRow}>
             <View style={styles.statCard}>
-              <Text style={styles.statNum}>12</Text>
+              <Text style={styles.statNum}>0</Text>
               <Text style={styles.statLabel}>Dons</Text>
             </View>
             <View style={styles.statCard}>
-              <Text style={styles.statNum}>36</Text>
+              <Text style={styles.statNum}>0</Text>
               <Text style={styles.statLabel}>Sauvés</Text>
             </View>
             <View style={styles.statCard}>
-              <Text style={styles.statNum}>4.8</Text>
+              <Text style={styles.statNum}>-</Text>
               <Text style={styles.statLabel}>Score</Text>
             </View>
           </View>
 
-          {/* Informations Personnelles */}
           <Text style={styles.sectionHeader}>Informations Personnelles</Text>
           <View style={styles.infoCard}>
             <View style={styles.infoRow}>
@@ -104,7 +131,7 @@ export default function ProfileScreen({ onLogout, onGoToHistory }: { onLogout?: 
                </View>
                <View style={styles.infoText}>
                   <Text style={styles.inputLabel}>Groupe Sanguin</Text>
-                  <Text style={styles.inputValue}>A+</Text>
+                  <Text style={styles.inputValue}>{userData?.bloodType || '?'}</Text>
                </View>
             </View>
 
@@ -114,22 +141,11 @@ export default function ProfileScreen({ onLogout, onGoToHistory }: { onLogout?: 
                </View>
                <View style={styles.infoText}>
                   <Text style={styles.inputLabel}>Email</Text>
-                  <TextInput style={styles.editableInput} value={email} onChangeText={setEmail} />
-               </View>
-            </View>
-
-            <View style={styles.infoRow}>
-               <View style={[styles.iconBox, { backgroundColor: COLORS.accent + '30' }]}>
-                  <Phone size={20} color={COLORS.secondary} />
-               </View>
-               <View style={styles.infoText}>
-                  <Text style={styles.inputLabel}>Téléphone</Text>
-                  <TextInput style={styles.editableInput} value={phone} onChangeText={setPhone} />
+                  <Text style={styles.inputValue}>{userData?.email || 'N/A'}</Text>
                </View>
             </View>
           </View>
 
-          {/* Activité */}
           <Text style={styles.sectionHeader}>Activités</Text>
           <View style={styles.infoCard}>
             <TouchableOpacity style={styles.menuItem} onPress={onGoToHistory}>
@@ -141,7 +157,6 @@ export default function ProfileScreen({ onLogout, onGoToHistory }: { onLogout?: 
             </TouchableOpacity>
           </View>
 
-          {/* Paramètres */}
           <Text style={styles.sectionHeader}>Paramètres & Sécurité</Text>
           <View style={styles.infoCard}>
             <TouchableOpacity style={styles.menuItem}>
@@ -166,7 +181,6 @@ export default function ProfileScreen({ onLogout, onGoToHistory }: { onLogout?: 
             </View>
           </View>
 
-          {/* DECONNEXION */}
           <TouchableOpacity style={styles.logoutButton} onPress={confirmLogout}>
             <LogOut size={20} color={COLORS.danger} />
             <Text style={styles.logoutText}>Déconnexion</Text>
@@ -201,7 +215,6 @@ const styles = StyleSheet.create({
   infoText: { marginLeft: 16, flex: 1 },
   inputLabel: { fontSize: 12, color: COLORS.muted, fontWeight: '700', marginBottom: 2 },
   inputValue: { fontSize: 16, color: COLORS.secondary, fontWeight: '800' },
-  editableInput: { fontSize: 16, color: COLORS.secondary, fontWeight: '800', padding: 0 },
   menuItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
   menuLabel: { flex: 1, marginLeft: 16, fontSize: 15, fontWeight: '700', color: COLORS.secondary },
   logoutButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 20, borderRadius: 20, marginTop: 10, borderWidth: 2, borderColor: COLORS.danger + '20' },
