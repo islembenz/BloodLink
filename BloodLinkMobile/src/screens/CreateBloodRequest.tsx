@@ -58,6 +58,13 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
       return;
     }
 
+    const donorLimit = parseInt(requiredPeople, 10) || 0;
+    if (donorLimit > 30) {
+      Alert.alert('Limite dépassée', 'Le nombre maximum de donneurs est fixé à 30 par alerte.');
+      setRequiredPeople('30');
+      return;
+    }
+
     setLoading(true);
     try {
       const user = auth.currentUser;
