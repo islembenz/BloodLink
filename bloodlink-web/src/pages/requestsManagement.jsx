@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plus, MapPin, Droplet, Users, Heart, X } from 'lucide-react';
+import { requestService } from '../api/requestService';
 
-// ─── Données mockées ──────────────────────────────────────────────────────────
+// ─── Données mockées (Anciennes) ──────────────────────────────────────────────────────────
 const INITIAL_REQUESTS = [
   {
     id: 1,
@@ -11,6 +12,8 @@ const INITIAL_REQUESTS = [
     acceptedCount: 2,
     bloodType: ["O-", "O+"],
     description: "Besoin urgent de sang O- suite à un grave accident de la route. Les donneurs sont priés de se présenter au pavillon des urgences le plus vite possible.",
+    patientName: "Ahmed Mansouri",
+    patientInfo: "Polytraumatisé, Urgence vitale",
     status: "En attente",
     date: "2026-04-20"
   },
@@ -45,12 +48,24 @@ const TARGETS = [
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
 
 const RequestsManagement = () => {
-  const [requests, setRequests] = useState(INITIAL_REQUESTS);
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+
+  // Connexion à Firestore
+  useEffect(() => {
+    const unsubscribe = requestService.subscribeToRequests((data) => {
+      setRequests(data);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
 
   // État du formulaire
   const [newReq, setNewReq] = useState({
     title: "",
+    patientName: "",
+    patientInfo: "",
     target: TARGETS[0],
     isUnlimited: false,
     requiredPeople: "",
@@ -58,34 +73,43 @@ const RequestsManagement = () => {
     description: ""
   });
 
-  const handleAddRequest = (e) => {
+  const handleAddRequest = async (e) => {
     e.preventDefault();
-    const requestToAdd = {
-      id: Date.now(),
-      title: newReq.title,
-      target: newReq.target,
-      requiredPeople: newReq.isUnlimited ? "Illimité" : parseInt(newReq.requiredPeople, 10),
-      acceptedCount: 0,
-      bloodType: newReq.bloodType,
-      description: newReq.description,
-      status: "En attente",
-      date: new Date().toISOString().split('T')[0]
-    };
-    
-    setRequests([requestToAdd, ...requests]);
-    setShowModal(false);
-    setNewReq({
-      title: "",
-      target: TARGETS[0],
-      isUnlimited: false,
-      requiredPeople: "",
-      bloodType: [],
-      description: ""
-    });
+    try {
+      const requestData = {
+        title: newReq.title,
+        patientName: newReq.patientName,
+        patientInfo: newReq.patientInfo,
+        target: newReq.target,
+        requiredPeople: newReq.isUnlimited ? "Illimité" : parseInt(newReq.requiredPeople, 10),
+        bloodType: newReq.bloodType,
+        description: newReq.description,
+      };
+      
+      await requestService.addRequest(requestData);
+      setShowModal(false);
+      setNewReq({
+        title: "",
+        patientName: "",
+        patientInfo: "",
+        target: TARGETS[0],
+        isUnlimited: false,
+        requiredPeople: "",
+        bloodType: [],
+        description: ""
+      });
+    } catch (error) {
+      console.error("Erreur lors de l'ajout:", error);
+      alert("Une erreur est survenue lors de la publication.");
+    }
   };
 
-  const closeRequest = (id) => {
-    setRequests(requests.map(req => req.id === id ? { ...req, status: "Clôturée" } : req));
+  const closeRequest = async (id) => {
+    try {
+      await requestService.closeRequest(id);
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   return (
@@ -105,8 +129,13 @@ const RequestsManagement = () => {
         </button>
       </div>
 
-      {/* ── LISTE DES DEMANDES (CARTES) ─────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+      {loading ? (
+        <div className="flex flex-col items-center justify-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600 mb-4"></div>
+          <p className="text-gray-500 font-medium">Chargement des annonces...</p>
+        </div>
+      ) : (
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {requests.map(req => (
           <div key={req.id} className={`bg-white rounded-2xl shadow-sm border p-6 transition-all flex flex-col ${req.status === "Clôturée" ? "border-gray-200 opacity-75" : "border-red-100 hover:shadow-md"}`}>
             <div className="flex justify-between items-start mb-4">
@@ -116,7 +145,10 @@ const RequestsManagement = () => {
               <span className="text-xs text-gray-400 font-medium">{req.date}</span>
             </div>
             
-            <h3 className="text-xl font-bold text-gray-900 mb-2">{req.title}</h3>
+            <h3 className="text-xl font-bold text-gray-900 mb-1">{req.title}</h3>
+            {req.patientName && (
+              <p className="text-xs font-bold text-red-600 mb-2 uppercase tracking-tight">Patient : {req.patientName}</p>
+            )}
             <p className="text-sm text-gray-600 mb-4 whitespace-pre-line flex-grow">{req.description}</p>
             
             <div className="bg-gray-50 rounded-xl p-4 space-y-3 mb-4 mt-auto">
@@ -166,6 +198,7 @@ const RequestsManagement = () => {
           </div>
         ))}
       </div>
+    )}
 
       {/* ── MODAL AJOUT DEMANDE ─────────────────────────────────────────────── */}
       {showModal && (
@@ -180,13 +213,35 @@ const RequestsManagement = () => {
               <div className="space-y-5">
                 
                 {/* Titre */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Titre de la demande *</label>
+                    <input 
+                      type="text" required
+                      className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-red-500 outline-none"
+                      placeholder="Ex: Urgence Bloc"
+                      value={newReq.title} onChange={e => setNewReq({...newReq, title: e.target.value})}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Nom du Patient (Optionnel)</label>
+                    <input 
+                      type="text"
+                      className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-red-500 outline-none"
+                      placeholder="Nom et Prénom"
+                      value={newReq.patientName} onChange={e => setNewReq({...newReq, patientName: e.target.value})}
+                    />
+                  </div>
+                </div>
+
+                {/* Infos Patient */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Titre de la demande *</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Détails sur le Patient / Urgence (Optionnel)</label>
                   <input 
-                    type="text" required
+                    type="text"
                     className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-red-500 outline-none"
-                    placeholder="Ex: Urgence Bloc Opératoire"
-                    value={newReq.title} onChange={e => setNewReq({...newReq, title: e.target.value})}
+                    placeholder="Ex: Polytraumatisé, Groupe rare, Besoin avant 18h..."
+                    value={newReq.patientInfo} onChange={e => setNewReq({...newReq, patientInfo: e.target.value})}
                   />
                 </div>
 
