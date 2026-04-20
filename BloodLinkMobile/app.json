@@ -1,4 +1,22 @@
 {
-  "name": "BloodLink",
-  "displayName": "BloodLink"
+  "expo": {
+    "name": "BloodLink",
+    "slug": "bloodlink",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.bloodlink.app"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
 }
