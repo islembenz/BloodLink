@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  View,
+  Text,
+  TouchableOpacity,
   ScrollView,
   Dimensions,
   Animated,
