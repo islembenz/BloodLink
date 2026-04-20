@@ -1,587 +1,183 @@
-import React, { useState, useRef } from 'react';
-import {
-    View,
-    Text,
-    StyleSheet,
-    ScrollView,
-    TouchableOpacity,
-    Switch,
-    SafeAreaView,
-    StatusBar,
-    Animated,
-    TouchableWithoutFeedback,
+import React, { useState } from 'react';
+import { 
+  StyleSheet, 
+  Text, 
+  View, 
+  ScrollView, 
+  TouchableOpacity, 
+  StatusBar,
+  SafeAreaView,
+  TextInput,
+  Switch,
+  Alert
 } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { 
+  User, 
+  Phone, 
+  Droplet, 
+  Mail,
+  Lock,
+  Bell,
+  Camera,
+  LogOut,
+  ChevronRight,
+  History,
+  Award,
+  Heart
+} from 'lucide-react-native';
 
-// ─────────────────────────────────────────────
-// Interfaces & Types
-// ─────────────────────────────────────────────
+const PRIMARY_RED = '#dc2626';
+const SECONDARY_RED = '#fef2f2';
 
-/**
- * Props du composant ProfileScreen.
- */
-export interface ProfileScreenProps {
-    onNavigate?: (screen: string) => void;
-    onOpenMenu?: () => void;
-}
+export function ProfileScreen() {
+  const [email, setEmail] = useState('pierre.dupont@email.com');
+  const [phone, setPhone] = useState('+216 22 123 456');
+  const [isNotificationsEnabled, setIsNotificationsEnabled] = useState(true);
 
-/**
- * Structure d'un badge affiché dans la grille.
- */
-interface BadgeData {
-    /** Nom de l'icône Feather (ex: 'shield', 'star'). */
-    icon: string;
-    /** Couleur de fond du badge (ex: '#FEF3C7'). */
-    color: string;
-    /** Couleur de l'icône (ex: '#D97706'). */
-    iconColor: string;
-}
-
-// ─────────────────────────────────────────────
-// Données statiques
-// ─────────────────────────────────────────────
-
-const BADGES: BadgeData[] = [
-    { icon: 'shield', color: '#FEF3C7', iconColor: '#D97706' },
-    { icon: 'star', color: '#DBEAFE', iconColor: '#2563EB' },
-    { icon: 'heart', color: '#FEE2E2', iconColor: '#DC2626' },
-    { icon: 'target', color: '#FEF08A', iconColor: '#CA8A04' },
-    { icon: 'zap', color: '#F3E8FF', iconColor: '#9333EA' },
-    { icon: 'sun', color: '#FFEDD5', iconColor: '#EA580C' },
-    { icon: 'activity', color: '#FCE7F3', iconColor: '#DB2777' },
-    { icon: 'check-circle', color: '#CCFBF1', iconColor: '#0D9488' },
-];
-
-// ─────────────────────────────────────────────
-// Composant principal
-// ─────────────────────────────────────────────
-
-const ProfileScreen: React.FC<ProfileScreenProps> = ({ onNavigate, onOpenMenu }) => {
-    const [isAvailable, setIsAvailable] = useState<boolean>(true);
-    const scaleAnim = useRef(new Animated.Value(1)).current;
-
-    const handlePressIn = () => {
-        Animated.spring(scaleAnim, {
-            toValue: 0.95,
-            useNativeDriver: true,
-        }).start();
-    };
-
-    const handlePressOut = () => {
-        Animated.spring(scaleAnim, {
-            toValue: 1,
-            friction: 4,
-            tension: 40,
-            useNativeDriver: true,
-        }).start();
-    };
-
-    return (
-        <SafeAreaView style={styles.safeArea}>
-            <StatusBar barStyle="light-content" backgroundColor="#E7000B" />
-
-            {/* En-tête (Header) */}
-            <View style={styles.headerContainer}>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <TouchableOpacity onPress={onOpenMenu} style={{ marginRight: 16 }}>
-                        <Feather name="menu" size={28} color="#FFFFFF" />
-                    </TouchableOpacity>
-                    <Text style={styles.headerTitle}>Profil</Text>
-                </View>
-                <TouchableOpacity style={styles.headerSettingsBtn}>
-                    <Feather name="settings" size={20} color="#E7000B" />
-                </TouchableOpacity>
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="light-content" backgroundColor={PRIMARY_RED} />
+      
+      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+        
+        {/* Header avec Niveau à côté du profil */}
+        <View style={styles.header}>
+          <View style={styles.profileHeaderRow}>
+            <View style={styles.profileImageContainer}>
+              <View style={styles.profileImagePlaceholder}>
+                <User size={50} color="#cbd5e1" />
+              </View>
+              <TouchableOpacity style={styles.cameraButton}>
+                <Camera size={14} color="white" />
+              </TouchableOpacity>
             </View>
+            
+            <View style={styles.headerInfo}>
+              <Text style={styles.userNameText}>Pierre Dupont</Text>
+              <View style={styles.levelBadgeHeader}>
+                <Text style={styles.levelTextHeader}>🔥 Niveau 3</Text>
+              </View>
+            </View>
+          </View>
+        </View>
 
-            <ScrollView
-                style={styles.container}
-                contentContainerStyle={styles.scrollContent}
-                showsVerticalScrollIndicator={false}
-            >
-                {/* ── Carte principale superposée ────────────── */}
-                <TouchableWithoutFeedback
-                    onPressIn={handlePressIn}
-                    onPressOut={handlePressOut}
-                    onPress={() => {
-                        // Action supplémentaire au clic si besoin
-                    }}
-                >
-                    <Animated.View style={[styles.mainCard, { transform: [{ scale: scaleAnim }] }]}>
-                        <View style={styles.userTopRow}>
-                            <View style={styles.avatarContainer}>
-                                <Text style={styles.avatarText}>MD</Text>
-                            </View>
+        <View style={styles.content}>
+          
+          {/* MES INFORMATIONS */}
+          <Text style={styles.sectionTitle}>Mes Informations</Text>
+          <View style={styles.infoCard}>
+            <View style={styles.infoRow}>
+              <View style={styles.iconCircle}><User size={18} color={PRIMARY_RED} /></View>
+              <View style={styles.infoDetails}><Text style={styles.infoKey}>Nom & Prénom</Text><Text style={styles.infoValue}>Pierre Dupont</Text></View>
+            </View>
+            <View style={styles.infoRow}>
+              <View style={styles.iconCircle}><Droplet size={18} color={PRIMARY_RED} /></View>
+              <View style={styles.infoDetails}><Text style={styles.infoKey}>Groupe Sanguin</Text><Text style={styles.infoValue}>A+</Text></View>
+            </View>
+            <View style={styles.infoRow}>
+              <View style={styles.iconCircle}><Mail size={18} color={PRIMARY_RED} /></View>
+              <View style={styles.infoDetails}><Text style={styles.infoKey}>Email</Text><TextInput style={styles.input} value={email} onChangeText={setEmail} /></View>
+            </View>
+            <View style={styles.infoRow}>
+              <View style={styles.iconCircle}><Phone size={18} color={PRIMARY_RED} /></View>
+              <View style={styles.infoDetails}><Text style={styles.infoKey}>Téléphone</Text><TextInput style={styles.input} value={phone} onChangeText={setPhone} /></View>
+            </View>
+            <TouchableOpacity style={styles.changePasswordRow}>
+              <View style={styles.iconCircle}><Lock size={18} color={PRIMARY_RED} /></View>
+              <Text style={styles.changePasswordText}>Changer mon mot de passe</Text>
+              <ChevronRight size={18} color="#94A3B8" />
+            </TouchableOpacity>
+          </View>
 
-                            <View style={styles.userInfo}>
-                                <View style={styles.nameRow}>
-                                    <Text style={styles.userName}>Marie Dubois</Text>
-                                    <TouchableOpacity style={styles.editBtn}>
-                                        <Feather name="edit-2" size={14} color="#6B7280" />
-                                    </TouchableOpacity>
-                                </View>
-                                <View style={styles.locationRow}>
-                                    <Feather name="map-pin" size={14} color="#6B7280" />
-                                    <Text style={styles.userLocation}>Paris, France</Text>
-                                </View>
-                            </View>
+          {/* HISTORIQUE */}
+          <Text style={styles.sectionTitle}>Historique</Text>
+          <View style={styles.infoCard}>
+            <TouchableOpacity style={styles.historyRow}>
+              <Award size={20} color={PRIMARY_RED} /><Text style={styles.historyText}>Mes dons effectués</Text><ChevronRight size={18} color="#94A3B8" />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.historyRow}>
+              <Heart size={20} color={PRIMARY_RED} /><Text style={styles.historyText}>Dons reçus</Text><ChevronRight size={18} color="#94A3B8" />
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.historyRow, { borderBottomWidth: 0 }]}>
+              <History size={20} color={PRIMARY_RED} /><Text style={styles.historyText}>Mes activités</Text><ChevronRight size={18} color="#94A3B8" />
+            </TouchableOpacity>
+          </View>
 
-                            <View style={styles.bloodTypeBadge}>
-                                <Text style={styles.bloodTypeText}>O+</Text>
-                            </View>
-                        </View>
+          {/* MES NIVEAUX (Badges discrets) */}
+          <Text style={styles.sectionTitle}>Mes Récompenses</Text>
+          <View style={styles.badgeRowContainer}>
+             {['🥇', '🥈', '🥉', '🏅'].map((emoji, index) => (
+               <View key={index} style={styles.badgeItem}>
+                 <View style={styles.badgeCircle}><Text style={{fontSize: 20}}>{emoji}</Text></View>
+               </View>
+             ))}
+          </View>
 
-                        {/* Statistiques */}
-                        <View style={styles.statsContainer}>
-                            <View style={styles.statBlock}>
-                                <Ionicons name="heart" size={20} color="#E7000B" />
-                                <Text style={styles.statValue}>12</Text>
-                                <Text style={styles.statLabel}>Dons totaux</Text>
-                            </View>
-                            <View style={styles.statBlock}>
-                                <Ionicons name="water" size={20} color="#E7000B" />
-                                <Text style={styles.statValue}>36</Text>
-                                <Text style={styles.statLabel}>Vies sauvées</Text>
-                            </View>
-                            <View style={styles.statBlock}>
-                                <Ionicons name="medal" size={20} color="#E7000B" />
-                                <Text style={styles.statValue}>8</Text>
-                                <Text style={styles.statLabel}>Badges</Text>
-                            </View>
-                        </View>
-                    </Animated.View>
-                </TouchableWithoutFeedback>
+          {/* NOTIFICATIONS */}
+          <Text style={styles.sectionTitle}>Réglages</Text>
+          <View style={styles.infoCard}>
+            <View style={styles.notificationRow}>
+              <Bell size={20} color={PRIMARY_RED} />
+              <Text style={styles.notificationText}>Notifications</Text>
+              <Switch value={isNotificationsEnabled} onValueChange={setIsNotificationsEnabled} trackColor={{ false: "#cbd5e1", true: PRIMARY_RED }} />
+            </View>
+          </View>
 
-                {/* ── Informations personnelles ───────────────── */}
-                <View style={styles.card}>
-                    <View style={styles.cardHeader}>
-                        <Text style={styles.cardTitle}>Informations</Text>
-                        <TouchableOpacity>
-                            <Feather name="edit-2" size={16} color="#6B7280" />
-                        </TouchableOpacity>
-                    </View>
-
-                    <View style={styles.infoRow}>
-                        <View style={styles.iconCircle}>
-                            <Feather name="mail" size={16} color="#E7000B" />
-                        </View>
-                        <View>
-                            <Text style={styles.infoLabel}>Email</Text>
-                            <Text style={styles.infoValue}>marie.dubois@email.com</Text>
-                        </View>
-                    </View>
-
-                    <View style={styles.infoRow}>
-                        <View style={styles.iconCircle}>
-                            <Feather name="phone" size={16} color="#E7000B" />
-                        </View>
-                        <View>
-                            <Text style={styles.infoLabel}>Téléphone</Text>
-                            <Text style={styles.infoValue}>+33 6 12 34 56 78</Text>
-                        </View>
-                    </View>
-
-                    <View style={[styles.infoRow, styles.lastRow]}>
-                        <View style={styles.iconCircle}>
-                            <Feather name="map" size={16} color="#E7000B" />
-                        </View>
-                        <View>
-                            <Text style={styles.infoLabel}>Adresse</Text>
-                            <Text style={styles.infoValue}>14 Rue de la Paix, 75002 Paris</Text>
-                        </View>
-                    </View>
-                </View>
-
-                {/* ── Historique de dons ─────────────────────── */}
-                <View style={styles.card}>
-                    <View style={styles.cardHeader}>
-                        <View style={styles.titleWithIcon}>
-                            <Feather name="calendar" size={18} color="#111827" style={styles.titleIcon} />
-                            <Text style={styles.cardTitle}>Historique de dons</Text>
-                        </View>
-                    </View>
-
-                    <View style={styles.historyRow}>
-                        <Text style={styles.historyLabel}>Dernier don</Text>
-                        <View style={styles.statusBadge}>
-                            <View style={styles.statusDot} />
-                            <Text style={styles.statusText}>12 Fév 2026</Text>
-                        </View>
-                    </View>
-
-                    <View style={[styles.historyRow, styles.lastRow]}>
-                        <Text style={styles.historyLabel}>Prochain don possible</Text>
-                        <View style={styles.alertBadge}>
-                            <Text style={styles.alertText}>Dans 46 jours</Text>
-                        </View>
-                    </View>
-                </View>
-
-                {/* ── Badges débloqués ───────────────────────── */}
-                <View style={styles.card}>
-                    <View style={styles.cardHeader}>
-                        <View style={styles.titleWithIcon}>
-                            <Feather name="award" size={18} color="#111827" style={styles.titleIcon} />
-                            <Text style={styles.cardTitle}>Badges débloqués</Text>
-                        </View>
-                    </View>
-
-                    <View style={styles.badgesGrid}>
-                        {BADGES.map((badge: BadgeData, index: number) => (
-                            <View
-                                key={index}
-                                style={[styles.badgeItem, { backgroundColor: badge.color }]}
-                            >
-                                <Feather name={badge.icon} size={24} color={badge.iconColor} />
-                            </View>
-                        ))}
-                    </View>
-                </View>
-
-                {/* ── Disponibilité ──────────────────────────── */}
-                <View style={styles.card}>
-                    <View style={styles.availabilityRow}>
-                        <View style={styles.availabilityTextContainer}>
-                            <Text style={styles.cardTitle}>Disponibilité</Text>
-                            <Text style={styles.availabilitySubtitle}>
-                                Visible dans la recherche pour les urgences
-                            </Text>
-                        </View>
-                        <Switch
-                            trackColor={{ false: '#D1D5DB', true: '#00C950' }}
-                            thumbColor={'#FFFFFF'}
-                            ios_backgroundColor="#D1D5DB"
-                            onValueChange={(): void => setIsAvailable((prev: boolean) => !prev)}
-                            value={isAvailable}
-                        />
-                    </View>
-                </View>
-
-                {/* ── Actions ────────────────────────────────── */}
-                <View style={styles.listCard}>
-                    <TouchableOpacity style={styles.listItem}>
-                        <Text style={styles.listItemText}>Partager mon profil</Text>
-                        <Feather name="chevron-right" size={20} color="#6B7280" />
-                    </TouchableOpacity>
-                    <View style={styles.divider} />
-                    <TouchableOpacity style={styles.listItem}>
-                        <Text style={styles.listItemText}>Paramètres</Text>
-                        <Feather name="chevron-right" size={20} color="#6B7280" />
-                    </TouchableOpacity>
-                    <View style={styles.divider} />
-                    <TouchableOpacity style={styles.listItem}>
-                        <Text style={[styles.listItemText, styles.dangerText]}>Déconnexion</Text>
-                        <Feather name="log-out" size={20} color="#E7000B" />
-                    </TouchableOpacity>
-                </View>
-
-                {/* ── Mentions légales ───────────────────────── */}
-                <View style={styles.listCard}>
-                    <TouchableOpacity style={styles.listItem}>
-                        <Text style={styles.listItemText}>Mentions légales</Text>
-                        <Feather name="chevron-right" size={20} color="#6B7280" />
-                    </TouchableOpacity>
-                    <View style={styles.divider} />
-                    <TouchableOpacity style={styles.listItem}>
-                        <Text style={styles.listItemText}>Politique de confidentialité</Text>
-                        <Feather name="chevron-right" size={20} color="#6B7280" />
-                    </TouchableOpacity>
-                    <View style={styles.divider} />
-                    <TouchableOpacity style={styles.listItem}>
-                        <Text style={styles.listItemText}>Conditions d'utilisation</Text>
-                        <Feather name="chevron-right" size={20} color="#6B7280" />
-                    </TouchableOpacity>
-                </View>
-            </ScrollView>
-        </SafeAreaView>
-    );
-};
-
-export default ProfileScreen;
-
-// ─────────────────────────────────────────────
-// Styles
-// ─────────────────────────────────────────────
+          {/* DECONNEXION */}
+          <TouchableOpacity style={styles.logoutButton} onPress={() => Alert.alert("Déconnexion")}>
+            <LogOut size={20} color="white" />
+            <Text style={styles.logoutText}>Déconnexion</Text>
+          </TouchableOpacity>
+          
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
 
 const styles = StyleSheet.create({
-    safeArea: {
-        flex: 1,
-        backgroundColor: '#F3F4F6',
-    },
-    container: {
-        flex: 1,
-    },
-    scrollContent: {
-        paddingBottom: 20,
-    },
-    // Header
-    headerContainer: {
-        backgroundColor: '#E7000B',
-        height: 100,
-        paddingHorizontal: 20,
-        paddingTop: 20,
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'flex-start',
-        zIndex: 10,
-        elevation: 10,
-    },
-    headerTitle: {
-        fontSize: 24,
-        fontWeight: 'bold',
-        color: '#FFFFFF',
-    },
-    headerSettingsBtn: {
-        backgroundColor: 'rgba(255, 255, 255, 0.9)',
-        padding: 10,
-        borderRadius: 20,
-    },
-    // Main Card
-    mainCard: {
-        backgroundColor: '#FFFFFF',
-        marginTop: 20,
-        marginHorizontal: 16,
-        borderRadius: 24,
-        padding: 20,
-        marginBottom: 16,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
-        elevation: 4,
-    },
-    userTopRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 20,
-    },
-    avatarContainer: {
-        width: 64,
-        height: 64,
-        backgroundColor: '#E7000B',
-        borderRadius: 16,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 16,
-    },
-    avatarText: {
-        color: '#FFFFFF',
-        fontSize: 24,
-        fontWeight: 'bold',
-    },
-    userInfo: {
-        flex: 1,
-    },
-    nameRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 4,
-    },
-    userName: {
-        fontSize: 20,
-        fontWeight: 'bold',
-        color: '#111827',
-        marginRight: 8,
-    },
-    editBtn: {
-        backgroundColor: '#F3F4F6',
-        padding: 6,
-        borderRadius: 12,
-    },
-    locationRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    userLocation: {
-        fontSize: 14,
-        color: '#6B7280',
-        marginLeft: 4,
-    },
-    bloodTypeBadge: {
-        backgroundColor: '#FEE2E2',
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 12,
-    },
-    bloodTypeText: {
-        color: '#E7000B',
-        fontWeight: 'bold',
-        fontSize: 16,
-    },
-    // Statistiques
-    statsContainer: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        backgroundColor: '#F9FAFB',
-        borderRadius: 16,
-        padding: 16,
-    },
-    statBlock: {
-        alignItems: 'center',
-        flex: 1,
-    },
-    statValue: {
-        fontSize: 20,
-        fontWeight: 'bold',
-        color: '#111827',
-        marginVertical: 4,
-    },
-    statLabel: {
-        fontSize: 12,
-        color: '#6B7280',
-    },
-    // Cartes standards
-    card: {
-        backgroundColor: '#FFFFFF',
-        marginHorizontal: 16,
-        marginBottom: 16,
-        borderRadius: 16,
-        padding: 20,
-        flexDirection: 'column',
-    },
-    cardHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 16,
-    },
-    titleWithIcon: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    titleIcon: {
-        marginRight: 8,
-    },
-    cardTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: '#111827',
-    },
-    // Lignes d'informations
-    infoRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 16,
-    },
-    lastRow: {
-        marginBottom: 0,
-    },
-    iconCircle: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: '#FEE2E2',
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 16,
-    },
-    infoLabel: {
-        fontSize: 12,
-        color: '#6B7280',
-        marginBottom: 2,
-    },
-    infoValue: {
-        fontSize: 14,
-        color: '#111827',
-        fontWeight: '500',
-    },
-    // Historique de dons
-    historyRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 16,
-    },
-    historyLabel: {
-        fontSize: 14,
-        color: '#111827',
-    },
-    statusBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#F3F4F6',
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 12,
-    },
-    statusDot: {
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-        backgroundColor: '#00C950',
-        marginRight: 6,
-    },
-    statusText: {
-        fontSize: 12,
-        color: '#111827',
-        fontWeight: '500',
-    },
-    alertBadge: {
-        backgroundColor: '#DBEAFE',
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 12,
-    },
-    alertText: {
-        fontSize: 12,
-        color: '#2563EB',
-        fontWeight: 'bold',
-    },
-    // Badges (Grille)
-    badgesGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'space-between',
-    },
-    badgeItem: {
-        width: '22%',
-        aspectRatio: 1,
-        borderRadius: 16,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginBottom: 12,
-    },
-    // Disponibilité
-    availabilityRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-    },
-    availabilityTextContainer: {
-        flex: 1,
-        paddingRight: 16,
-    },
-    availabilitySubtitle: {
-        fontSize: 12,
-        color: '#6B7280',
-        marginTop: 4,
-        lineHeight: 18,
-    },
-    // Listes de paramètres
-    listCard: {
-        backgroundColor: '#FFFFFF',
-        marginHorizontal: 16,
-        marginBottom: 16,
-        borderRadius: 16,
-        overflow: 'hidden',
-    },
-    listItem: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: 16,
-    },
-    listItemText: {
-        fontSize: 16,
-        color: '#111827',
-    },
-    dangerText: {
-        color: '#E7000B',
-        fontWeight: '600',
-    },
-    divider: {
-        height: 1,
-        backgroundColor: '#F3F4F6',
-        marginHorizontal: 16,
-    },
+  safeArea: { flex: 1, backgroundColor: PRIMARY_RED },
+  container: { flex: 1, backgroundColor: '#f9fafb' },
+  header: { 
+    backgroundColor: PRIMARY_RED, 
+    paddingBottom: 40, 
+    paddingTop: 30,
+    paddingHorizontal: 25,
+    borderBottomLeftRadius: 40,
+    borderBottomRightRadius: 40
+  },
+  profileHeaderRow: { flexDirection: 'row', alignItems: 'center' },
+  profileImageContainer: { position: 'relative' },
+  profileImagePlaceholder: { width: 80, height: 80, borderRadius: 40, backgroundColor: 'white', justifyContent: 'center', alignItems: 'center' },
+  cameraButton: { position: 'absolute', bottom: 0, right: 0, backgroundColor: '#1e293b', padding: 6, borderRadius: 12, borderWidth: 2, borderColor: PRIMARY_RED },
+  headerInfo: { marginLeft: 20 },
+  userNameText: { color: 'white', fontSize: 20, fontWeight: 'bold' },
+  levelBadgeHeader: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, marginTop: 5, alignSelf: 'flex-start' },
+  levelTextHeader: { color: 'white', fontWeight: 'bold', fontSize: 12 },
+
+  content: { padding: 20 },
+  sectionTitle: { fontSize: 13, fontWeight: '800', color: '#64748B', marginBottom: 12, marginTop: 15, textTransform: 'uppercase' },
+  infoCard: { backgroundColor: 'white', padding: 15, borderRadius: 20, marginBottom: 15, elevation: 2 },
+  infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, borderBottomWidth: 1, borderBottomColor: '#F8FAFC', paddingBottom: 8 },
+  iconCircle: { width: 34, height: 34, borderRadius: 17, backgroundColor: SECONDARY_RED, justifyContent: 'center', alignItems: 'center' },
+  infoDetails: { marginLeft: 12, flex: 1 },
+  infoKey: { fontSize: 10, color: '#94A3B8' },
+  infoValue: { fontSize: 14, fontWeight: '700', color: '#1E293B' },
+  input: { fontSize: 14, fontWeight: '700', color: PRIMARY_RED, padding: 0 },
+
+  changePasswordRow: { flexDirection: 'row', alignItems: 'center', marginTop: 5 },
+  changePasswordText: { flex: 1, marginLeft: 12, fontSize: 14, fontWeight: '700', color: '#1E293B' },
+
+  historyRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F8FAFC' },
+  historyText: { flex: 1, marginLeft: 12, fontSize: 14, fontWeight: '600', color: '#1E293B' },
+
+  badgeRowContainer: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
+  badgeItem: { alignItems: 'center' },
+  badgeCircle: { width: 55, height: 55, borderRadius: 27.5, backgroundColor: 'white', justifyContent: 'center', alignItems: 'center', elevation: 2, borderWidth: 1, borderColor: '#F1F5F9' },
+
+  notificationRow: { flexDirection: 'row', alignItems: 'center' },
+  notificationText: { flex: 1, marginLeft: 12, fontSize: 14, fontWeight: '700', color: '#1E293B' },
+
+  logoutButton: { flexDirection: 'row', backgroundColor: PRIMARY_RED, padding: 16, borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 20, marginBottom: 30 },
+  logoutText: { color: 'white', fontSize: 16, fontWeight: '800', marginLeft: 10 }
 });
