@@ -6,9 +6,9 @@ import {
   TouchableOpacity, 
   Dimensions, 
   Animated, 
-  SafeAreaView,
   StatusBar
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, CheckCircle2, XCircle, Heart, Info } from 'lucide-react-native';
 
 const { width } = Dimensions.get('window');

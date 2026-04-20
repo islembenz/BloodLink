@@ -8,14 +8,15 @@ import {
   Dimensions,
   Animated,
   StatusBar,
-  Alert
+  Alert,
+  Platform
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from '@expo/vector-icons/MaterialCommunityIcons';
 import MapView, { Marker } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { auth, db } from '../api/firebaseConfig';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot, collection, query, where, limit, collectionGroup, getDoc } from 'firebase/firestore';
 
 const { width } = Dimensions.get('window');
 
@@ -29,9 +30,11 @@ const COLORS = {
   accent: '#A8DADC'
 };
 
-export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean, onNavigate?: (s: string) => void }) {
-  const [location, setLocation] = useState<Location.LocationObject | null>(null);
-  const [userData, setUserData] = useState({ fullName: 'Utilisateur', bloodType: '?' });
+export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean, onNavigate?: (screen: string, requestId?: string) => void }) {
+  const [location, setLocation]         = useState<Location.LocationObject | null>(null);
+  const [userData, setUserData]         = useState({ fullName: 'Utilisateur', bloodType: '?' });
+  const [activeRequest, setActiveRequest] = useState<any>(null); // demande que j'ai créé
+  const [activeDonation, setActiveDonation] = useState<any>(null); // don que j'ai accepté
   const [showIneligibilityBanner, setShowIneligibilityBanner] = useState(!eligible);
 
   useEffect(() => {
@@ -45,6 +48,55 @@ export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean
       
       return () => unsubscribe();
     }
+  }, []);
+
+  // Écouter les demandes actives de l'utilisateur (PENDING ou ACCEPTED)
+  useEffect(() => {
+    const user = auth.currentUser;
+    if (!user) return;
+    const q = query(
+      collection(db, 'bloodRequests'),
+      where('requesterId', '==', user.uid),
+      where('status', 'in', ['PENDING', 'ACCEPTED']),
+      limit(1)
+    );
+    const unsub = onSnapshot(q, snap => {
+      if (!snap.empty) {
+        const d = snap.docs[0];
+        setActiveRequest({ id: d.id, ...d.data() });
+      } else {
+        setActiveRequest(null);
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  // Écouter si j'ai accepté un don récemment (engagement actif)
+  useEffect(() => {
+    const user = auth.currentUser;
+    if (!user) return;
+    const q = query(
+      collectionGroup(db, 'acceptances'),
+      where('donorId', '==', user.uid),
+      limit(1)
+    );
+    const unsub = onSnapshot(q, async (snap) => {
+      if (!snap.empty) {
+        const acc = snap.docs[0];
+        const reqId = acc.ref.parent.parent?.id;
+        if (reqId) {
+          const d = await getDoc(doc(db, 'bloodRequests', reqId));
+          if (d.exists() && d.data().status === 'PENDING') {
+            setActiveDonation({ id: d.id, ...d.data() });
+          } else {
+            setActiveDonation(null);
+          }
+        }
+      } else {
+        setActiveDonation(null);
+      }
+    });
+    return () => unsub();
   }, []);
 
   useEffect(() => {
@@ -81,6 +133,42 @@ export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean
           </View>
         )}
 
+        {/* Bandeau Demande en cours */}
+        {activeRequest && (
+          <TouchableOpacity
+            style={styles.activeBanner}
+            onPress={() => onNavigate?.('STATUS', activeRequest.id)}
+            activeOpacity={0.85}
+          >
+            <View style={styles.activeBannerDot} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.activeBannerTitle}>Demande en cours 🩸</Text>
+              <Text style={styles.activeBannerSub}>
+                {activeRequest.bloodType} • {activeRequest.hospital}
+              </Text>
+            </View>
+            <Icon name="chevron-right" size={22} color="white" />
+          </TouchableOpacity>
+        )}
+
+        {/* Bandeau Don engagé (Donneur) */}
+        {activeDonation && (
+          <TouchableOpacity
+            style={[styles.activeBanner, { backgroundColor: COLORS.secondary }]}
+            onPress={() => onNavigate?.('ALERTS')}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.activeBannerDot, { backgroundColor: COLORS.success }]} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.activeBannerTitle}>Engagement de Don 🤝</Text>
+              <Text style={styles.activeBannerSub}>
+                Donneur pour : {activeDonation.hospital}
+              </Text>
+            </View>
+            <Icon name="chevron-right" size={22} color="white" />
+          </TouchableOpacity>
+        )}
+
         <View style={styles.heroCard}>
           <View style={styles.heroTextContent}>
             <Text style={styles.heroTitle}>Besoin de sang ?</Text>
@@ -90,7 +178,7 @@ export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean
             </TouchableOpacity>
           </View>
           <View style={styles.heroIconBox}>
-            <Icon name="HandHeart" size={60} color="white" />
+            <Icon name="hand-heart" size={60} color="white" />
           </View>
         </View>
 
@@ -125,9 +213,9 @@ export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean
         <View style={styles.actionGrid}>
           {[
             { id: 'CREATE', label: 'Demander', icon: 'plus-circle-outline', col: '#E63946' },
-            { id: 'FIND', label: 'Trouver', icon: 'map-search-outline', col: '#457B9D' },
-            { id: 'APPT', label: 'RDV', icon: 'calendar-check-outline', col: '#1D3557' },
-            { id: 'HIST', label: 'Historique', icon: 'history', col: '#10B981' },
+            { id: 'FIND',   label: 'Trouver',  icon: 'map-search-outline',   col: '#457B9D' },
+            { id: 'HIST',   label: 'Historique', icon: 'history',         col: '#1D3557' },
+            { id: 'INFO',   label: 'Infos',    icon: 'information-outline',   col: '#10B981' },
           ].map((item) => (
             <TouchableOpacity
               key={item.id}
@@ -181,5 +269,9 @@ const styles = StyleSheet.create({
   actionCard: { width: (width - 65) / 2, backgroundColor: 'white', borderRadius: 24, padding: 18, alignItems: 'center', elevation: 2, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10 },
   iconWrapper: { width: 54, height: 54, borderRadius: 18, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
   actionLabel: { fontSize: 14, fontWeight: '700', color: COLORS.secondary },
-  mutedText: { color: COLORS.muted }
+  mutedText: { color: COLORS.muted },
+  activeBanner:     { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.primary, borderRadius: 20, padding: 16, marginBottom: 20, gap: 12, elevation: 6, shadowColor: COLORS.primary, shadowOpacity: 0.35, shadowRadius: 12 },
+  activeBannerDot:  { width: 10, height: 10, borderRadius: 5, backgroundColor: 'white', opacity: 0.8 },
+  activeBannerTitle:{ color: 'white', fontWeight: '800', fontSize: 15 },
+  activeBannerSub:  { color: 'rgba(255,255,255,0.75)', fontSize: 12, marginTop: 2 },
 });

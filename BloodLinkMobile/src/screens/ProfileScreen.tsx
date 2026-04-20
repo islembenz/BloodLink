@@ -6,13 +6,13 @@ import {
   ScrollView, 
   TouchableOpacity, 
   StatusBar,
-  SafeAreaView,
   TextInput,
   Switch,
   Alert,
   Dimensions,
   ActivityIndicator
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
   User, 
   Phone, 
@@ -23,7 +23,6 @@ import {
   Camera,
   LogOut,
   ChevronRight,
-  History,
 } from 'lucide-react-native';
 import { auth, db } from '../api/firebaseConfig';
 import { doc, onSnapshot } from 'firebase/firestore';
@@ -41,7 +40,7 @@ const COLORS = {
   danger: '#EF4444'
 };
 
-export default function ProfileScreen({ onLogout, onGoToHistory }: { onLogout?: () => void, onGoToHistory?: () => void }) {
+export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const [userData, setUserData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [isNotificationsEnabled, setIsNotificationsEnabled] = useState(true);
@@ -146,16 +145,6 @@ export default function ProfileScreen({ onLogout, onGoToHistory }: { onLogout?: 
             </View>
           </View>
 
-          <Text style={styles.sectionHeader}>Activités</Text>
-          <View style={styles.infoCard}>
-            <TouchableOpacity style={styles.menuItem} onPress={onGoToHistory}>
-               <View style={[styles.iconBox, { backgroundColor: '#F1F5F9' }]}>
-                  <History size={20} color={COLORS.secondary} />
-               </View>
-               <Text style={styles.menuLabel}>Historique des dons & demandes</Text>
-               <ChevronRight size={18} color={COLORS.muted} />
-            </TouchableOpacity>
-          </View>
 
           <Text style={styles.sectionHeader}>Paramètres & Sécurité</Text>
           <View style={styles.infoCard}>

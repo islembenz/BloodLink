@@ -1,55 +1,93 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   Dimensions,
   Animated,
   Alert,
   StatusBar,
   Platform
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
 import Icon from '@expo/vector-icons/MaterialCommunityIcons';
+import { db, auth } from '../api/firebaseConfig';
+import { doc, onSnapshot, collection, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { Linking } from 'react-native';
 
 const { width } = Dimensions.get('window');
 
-// --- Palette de couleurs Premium ---
 const COLORS = {
-  primary: '#E63946', // Blood Red
-  secondary: '#1D3557', // Deep Navy
-  accent: '#A8DADC', // Soft Teal
-  background: '#F1F5F9', // Ultra Light Grey
+  primary: '#E63946',
+  secondary: '#1D3557',
+  accent: '#A8DADC',
+  background: '#F1F5F9',
   white: '#FFFFFF',
-  status: {
-    pending: '#F59E0B',
-    accepted: '#10B981',
-    completed: '#3B82F6',
-    error: '#EF4444'
-  },
-  text: {
-    dark: '#0F172A',
-    muted: '#64748B'
-  }
+  status: { pending: '#F59E0B', accepted: '#10B981', completed: '#3B82F6', error: '#EF4444' },
+  text: { dark: '#0F172A', muted: '#64748B' }
 };
 
-const STATUS = {
-  PENDING: 'PENDING',
-  ACCEPTED: 'ACCEPTED',
-  COMPLETED: 'COMPLETED',
-  CANCELLED: 'CANCELLED',
-};
+const STATUS = { PENDING: 'PENDING', ACCEPTED: 'ACCEPTED', COMPLETED: 'COMPLETED', CANCELLED: 'CANCELLED' };
 
-const BloodRequestStatus = ({ onBack, onOpenMenu }) => {
-  const [status, setStatus] = useState(STATUS.ACCEPTED);
-  
-  // -- Animations --
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideY = useRef(new Animated.Value(30)).current;
+const BloodRequestStatus = ({ onBack, onOpenMenu, requestId, onNavigateToChat }: { onBack: () => void, onOpenMenu?: () => void, requestId?: string | null, onNavigateToChat?: (chatId: string, otherUserId: string, name: string) => void }) => {
+  const [status, setStatus]           = useState(STATUS.PENDING);
+  const [requestData, setRequestData] = useState<any>(null);
+  const [donors, setDonors]           = useState<any[]>([]);
+
+  const fadeAnim  = useRef(new Animated.Value(0)).current;
+  const slideY    = useRef(new Animated.Value(30)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  // ─── Écoute temps réel du document Firestore ───────────────────────────────
+  useEffect(() => {
+    if (!requestId) return;
+
+    const unsubscribe = onSnapshot(doc(db, 'bloodRequests', requestId), (snap) => {
+      if (snap.exists()) {
+        const data = snap.data();
+        setRequestData(data);
+        setStatus(data.status || STATUS.PENDING);
+      }
+    });
+
+    return () => unsubscribe();
+  }, [requestId]);
+  // Écoute des donneurs qui ont accepté
+  useEffect(() => {
+    if (!requestId) return;
+    const unsub = onSnapshot(
+      collection(db, 'bloodRequests', requestId, 'acceptances'),
+      snap => setDonors(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+    );
+    return () => unsub();
+  }, [requestId]);
+  // ──────────────────────────────────────────────────────────────────────────
+
+  const contactDonor = (donor: any) => {
+    const user = auth.currentUser;
+    if (!user) return;
+    Alert.alert(
+      `Contacter ${donor.donorName}`,
+      'Choisissez un moyen de contact :',
+      [
+        {
+          text: '💬 WhatsApp',
+          onPress: () => {
+            const phone = (donor.phone || '').replace(/\s/g, '');
+            const msg = `Bonjour, je vous contacte via BloodLink concernant votre don de sang.`;
+            Linking.openURL(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`);
+          }
+        },
+        {
+          text: '📱 Chat Interne',
+          onPress: () => {
+            const chatId = `${requestId}_${donor.donorId}`;
+            onNavigateToChat?.(chatId, donor.donorId, donor.donorName);
+          }
+        },
+        { text: 'Annuler', style: 'cancel' }
+      ]
+    );
+  };
 
   useEffect(() => {
     // Séquence d'entrée
@@ -153,22 +191,46 @@ const BloodRequestStatus = ({ onBack, onOpenMenu }) => {
           </View>
         </View>
 
+        {/* Section Donneurs qui ont accepté */}
+        {donors.length > 0 && (
+          <View style={styles.donorsCard}>
+            <Text style={styles.donorsTitle}>🩸 {donors.length} donneur{donors.length > 1 ? 's' : ''} disponible{donors.length > 1 ? 's' : ''}</Text>
+            {donors.map(donor => (
+              <TouchableOpacity key={donor.id} style={styles.donorRow} onPress={() => contactDonor(donor)}>
+                <View style={styles.donorAvatar}>
+                  <Text style={styles.donorAvatarText}>{(donor.donorName || '?')[0]}</Text>
+                </View>
+                <View style={styles.donorInfo}>
+                  <Text style={styles.donorName}>{donor.donorName}</Text>
+                  <Text style={styles.donorBlood}>Groupe : {donor.bloodType}</Text>
+                </View>
+                <View style={styles.contactBtns}>
+                  <Icon name="whatsapp" size={22} color="#25D366" />
+                  <Icon name="message-text" size={22} color={COLORS.secondary} style={{ marginLeft: 12 }} />
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+
         {/* Dynamic Contextual Section */}
         {status === STATUS.ACCEPTED && (
           <Animated.View style={[styles.actionCard, { opacity: fadeAnim }]}>
             <View style={styles.qrHeader}>
-              <Text style={styles.qrTitle}>Validation QR</Text>
-              <Text style={styles.qrSub}>Présentez ce code au donneur à son arrivée</Text>
+              <Text style={styles.qrTitle}>Don en cours...</Text>
+              <Text style={styles.qrSub}>Présentez ce code si nécessaire ou finalisez une fois le don terminé.</Text>
+            </View>
+            <View style={[styles.qrContainer, styles.qrGlow]}>
+               <QRCode value={requestId || 'dummy'} size={180} color={COLORS.secondary} />
             </View>
             
-            <View style={styles.qrContainer}>
-               <View style={styles.qrGlow}>
-                <QRCode value="BLOODLINK-123" size={160} color={COLORS.secondary} backgroundColor="transparent" />
-               </View>
-            </View>
+            <TouchableOpacity style={styles.finalizeBtn} onPress={handleFinalize}>
+               <Icon name="check-decagram" size={20} color="white" />
+               <Text style={styles.finalizeBtnText}>Confirmer & Finaliser le don</Text>
+            </TouchableOpacity>
 
-            <TouchableOpacity style={styles.chatButton} activeOpacity={0.8}>
-                <Text style={styles.chatButtonText}>Contacter le donneur</Text>
+            <TouchableOpacity style={[styles.chatButton, { marginTop: 12 }]} onPress={onBack}>
+               <Text style={styles.chatButtonText}>Fermer</Text>
             </TouchableOpacity>
           </Animated.View>
         )}
@@ -262,7 +324,19 @@ const styles = StyleSheet.create({
   searchingSub: { color: COLORS.text.muted, marginTop: 8, fontSize: 14 },
 
   ghostButton: { marginTop: 24, padding: 16, alignItems: 'center' },
-  ghostButtonText: { color: COLORS.primary, fontWeight: '700', fontSize: 15, opacity: 0.8 }
+  ghostButtonText: { color: COLORS.primary, fontWeight: '700', fontSize: 15, opacity: 0.8 },
+
+  donorsCard:      { backgroundColor: 'white', borderRadius: 24, padding: 20, marginBottom: 24, elevation: 3, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 12 },
+  donorsTitle:     { fontSize: 16, fontWeight: '800', color: COLORS.secondary, marginBottom: 16 },
+  donorRow:        { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
+  donorAvatar:     { width: 44, height: 44, borderRadius: 14, backgroundColor: COLORS.secondary, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
+  donorAvatarText: { color: 'white', fontWeight: '900', fontSize: 18 },
+  donorInfo:       { flex: 1 },
+  donorName:       { fontSize: 15, fontWeight: '700', color: COLORS.secondary },
+  donorBlood:      { fontSize: 12, color: COLORS.text.muted, marginTop: 2 },
+  contactBtns:     { flexDirection: 'row', alignItems: 'center' },
+  finalizeBtn:     { backgroundColor: '#10B981', paddingVertical: 16, width: '100%', borderRadius: 18, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 10, shadowColor: '#10B981', shadowOpacity: 0.3, shadowRadius: 10, elevation: 5 },
+  finalizeBtnText: { color: 'white', fontWeight: '800', fontSize: 15 },
 });
 
 export default BloodRequestStatus;
