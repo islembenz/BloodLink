@@ -37,7 +37,6 @@ export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean
   const [activeRequest, setActiveRequest] = useState<any>(null); // demande que j'ai créé
   const [activeDonation, setActiveDonation] = useState<any>(null); // don que j'ai accepté
   const [showIneligibilityBanner, setShowIneligibilityBanner] = useState(!eligible);
-  const [isMapFullScreen, setIsMapFullScreen] = useState(false);
 
   useEffect(() => {
     const user = auth.currentUser;
@@ -114,34 +113,6 @@ export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" />
       
-      <Modal visible={isMapFullScreen} animationType="slide" onRequestClose={() => setIsMapFullScreen(false)}>
-        <View style={styles.fullScreenMapContainer}>
-          <TouchableOpacity style={styles.closeMapButton} onPress={() => setIsMapFullScreen(false)}>
-            <Icon name="close" size={28} color="white" />
-          </TouchableOpacity>
-          {location ? (
-            <MapView
-              style={styles.fullScreenMap}
-              showsUserLocation
-              initialRegion={{
-                latitude: location.coords.latitude,
-                longitude: location.coords.longitude,
-                latitudeDelta: 0.1,
-                longitudeDelta: 0.1,
-              }}
-            >
-              <Marker coordinate={{ latitude: location.coords.latitude + 0.005, longitude: location.coords.longitude + 0.005 }}>
-                <View style={styles.customMarker}>
-                  <Icon name="hospital-marker" size={24} color="white" />
-                </View>
-              </Marker>
-            </MapView>
-          ) : (
-            <View style={styles.mapPlaceholder}><Text style={styles.mutedText}>Chargement de la carte...</Text></View>
-          )}
-        </View>
-      </Modal>
-
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
 
         <View style={styles.topBar}>
@@ -215,7 +186,7 @@ export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Centres de don</Text>
-          <TouchableOpacity onPress={() => setIsMapFullScreen(true)}>
+          <TouchableOpacity onPress={() => onNavigate?.('MAP')}>
             <Text style={styles.seeAll}>Voir tout</Text>
           </TouchableOpacity>
         </View>
@@ -256,6 +227,7 @@ export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean
               onPress={() => {
                 if (item.id === 'CREATE') onNavigate?.('CREATE');
                 else if (item.id === 'HIST') onNavigate?.('HISTORY');
+                else if (item.id === 'FIND') onNavigate?.('MAP');
                 else Alert.alert("Bientôt disponible", "Cette fonctionnalité arrive bientôt !");
               }}
             >
@@ -296,9 +268,6 @@ const styles = StyleSheet.create({
   seeAll: { color: COLORS.primary, fontWeight: '700', fontSize: 13 },
   mapContainer: { height: 200, borderRadius: 32, overflow: 'hidden', marginBottom: 35, elevation: 4, backgroundColor: 'white' },
   map: { width: '100%', height: '100%' },
-  fullScreenMapContainer: { flex: 1, backgroundColor: 'white' },
-  fullScreenMap: { ...StyleSheet.absoluteFillObject },
-  closeMapButton: { position: 'absolute', top: 50, right: 20, zIndex: 10, backgroundColor: 'rgba(0,0,0,0.5)', padding: 10, borderRadius: 25 },
   mapPlaceholder: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   customMarker: { backgroundColor: COLORS.primary, padding: 8, borderRadius: 12, borderWidth: 2, borderColor: 'white' },
   actionGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 15 },

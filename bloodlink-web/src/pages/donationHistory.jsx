@@ -1,12 +1,13 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Activity, CheckCircle2, Clock, XCircle, FileText, Printer, ScanLine, XSquare,
   Search, MapPin, Building2, Calendar, Droplet, Download, FilterX, User, ArrowRight
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { donationService } from '../api/donationService';
 
-// ─── Données fictives (à remplacer par Firestore plus tard) ───────────────────
-const MOCK_DONATIONS = [
+// ─── Données mockées (Anciennes) ──────────────────────────────────────────────────────────
+const MOCK_DONATIONS_OLD = [
   { id: 1, donor: "Amine Test", bloodType: "O+", city: "Béjaïa", hospital: "CHU Béjaïa", date: "2026-01-12", status: "Validé", phone: "0550123456" },
   { id: 2, donor: "Samy Kader", bloodType: "AB-", city: "Alger", hospital: "CHU Mustapha", date: "2026-04-05", status: "En attente", phone: "0661987654" },
   { id: 3, donor: "Islem Benz", bloodType: "B+", city: "Oran", hospital: "CHU Oran", date: "2025-12-20", status: "Validé", phone: "0770112233" },
@@ -22,8 +23,6 @@ const MOCK_DONATIONS = [
 ];
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
-const CITIES = [...new Set(MOCK_DONATIONS.map(d => d.city))].sort();
-const HOSPITALS = [...new Set(MOCK_DONATIONS.map(d => d.hospital))].sort();
 
 // ─── Badge Statut ─────────────────────────────────────────────────────────────
 const StatusBadge = ({ status }) => {
@@ -53,7 +52,7 @@ const StatCard = ({ label, value, color, iconColor, icon: Icon }) => (
 );
 
 // ─── Composant Détails du Don ──────────────────────────────────────────────────
-const DonationDetails = ({ donation, onBack }) => {
+const DonationDetails = ({ donation, onBack, updateStatus }) => {
   return (
     <>
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden print:hidden">
@@ -138,15 +137,22 @@ const DonationDetails = ({ donation, onBack }) => {
             </h3>
             <div className="flex flex-wrap gap-4">
               <button
-                onClick={() => alert("Ouverture du scanner de l'hôpital... (Simulation)")}
+                onClick={async () => {
+                  if(window.confirm("Confirmer la présence et valider ce don ?")) {
+                    await updateStatus(donation.id, "Validé");
+                    onBack();
+                  }
+                }}
                 className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-xl font-semibold transition shadow-sm"
               >
-                <ScanLine size={18} /> Scanner le Code QR de Confirmation
+                <ScanLine size={18} /> Scanner & Valider le Don
               </button>
               <button
-                onClick={() => {
-                  alert("Donneur rejeté (Simulation). Il ne s'est pas présenté ou a été refusé.");
-                  onBack();
+                onClick={async () => {
+                  if(window.confirm("Confirmer le rejet de ce donneur ?")) {
+                    await updateStatus(donation.id, "Rejeté");
+                    onBack();
+                  }
                 }}
                 className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-3 rounded-xl font-medium transition shadow-sm"
               >
@@ -260,6 +266,8 @@ const DonationDetails = ({ donation, onBack }) => {
 
 // ─── Page principale ──────────────────────────────────────────────────────────
 const DonationHistory = () => {
+  const [donations, setDonations] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterBlood, setFilterBlood] = useState([]);
   const [filterCity, setFilterCity] = useState("");
@@ -271,9 +279,22 @@ const DonationHistory = () => {
   const [sortDir, setSortDir] = useState("desc");
   const [selectedDonation, setSelectedDonation] = useState(null);
 
+  // Connexion Firestore
+  useEffect(() => {
+    const unsubscribe = donationService.subscribeToDonations((data) => {
+      setDonations(data);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Listes dynamiques pour les filtres
+  const CITIES = useMemo(() => [...new Set(donations.map(d => d.city))].sort(), [donations]);
+  const HOSPITALS = useMemo(() => [...new Set(donations.map(d => d.hospital))].sort(), [donations]);
+
   // ── Filtrage + tri ──────────────────────────────────────────────────────────
   const filtered = useMemo(() => {
-    let list = MOCK_DONATIONS.filter(d => {
+    let list = donations.filter(d => {
       const term = search.toLowerCase();
       const matchSearch =
         !term ||
@@ -307,9 +328,9 @@ const DonationHistory = () => {
     return list;
   }, [search, filterBlood, filterCity, filterHospital, filterStatus, filterDateFrom, filterDateTo, sortField, sortDir]);
 
-  // ── Stats rapides (indépendantes du masquage par défaut des rejetés) ────────
+  // ── Stats rapides ────────
   const statsList = useMemo(() => {
-    return MOCK_DONATIONS.filter(d => {
+    return donations.filter(d => {
       const term = search.toLowerCase();
       const matchSearch =
         !term ||
@@ -425,7 +446,13 @@ const DonationHistory = () => {
         <DonationDetails
           donation={selectedDonation}
           onBack={() => setSelectedDonation(null)}
+          updateStatus={donationService.updateStatus}
         />
+      ) : loading ? (
+        <div className="flex flex-col items-center justify-center min-h-[400px]">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600 mb-4"></div>
+          <p className="text-gray-500 font-medium">Chargement des dons...</p>
+        </div>
       ) : (
         <div className="print:hidden">
           {/* ── STATS ───────────────────────────────────────────────────────────── */}

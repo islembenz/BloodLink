@@ -20,6 +20,7 @@ import LoginScreen           from './src/screens/LoginScreen';
 import RegisterScreen        from './src/screens/RegisterScreen';
 import EligibilityQuizScreen from './src/screens/EligibilityQuizScreen';
 import HistoryScreen         from './src/screens/HistoryScreen';
+import FullScreenMapScreen   from './src/screens/FullScreenMapScreen';
 import DonorAlertsScreen     from './src/screens/DonorAlertsScreen';
 import ChatScreen            from './src/screens/ChatScreen';
 import InboxScreen           from './src/screens/InboxScreen';
@@ -41,7 +42,7 @@ const TABS = [
   { screen: 'PROFILE', icon: 'account',         label: 'Profil' },
 ];
 
-const HIDDEN_NAV_SCREENS = ['STATUS', 'CHAT', 'HISTORY'];
+const HIDDEN_NAV_SCREENS = ['STATUS', 'CHAT', 'HISTORY', 'MAP'];
 
 function AppContent() {
   const isDarkMode = useColorScheme() === 'dark';
@@ -86,6 +87,7 @@ function AppContent() {
       case 'CREATE':  return <CreateBloodRequest onBack={() => setCurrentScreen('HOME')} onBroadcast={(id: string) => { setActiveRequestId(id); setCurrentScreen('STATUS'); }} />;
       case 'STATUS':  return <BloodRequestStatus requestId={activeRequestId} onBack={() => setCurrentScreen('HOME')} onNavigateToChat={(id, uid, name) => openChat(id, uid, name, 'STATUS')} />;
       case 'HISTORY': return <HistoryScreen onBack={() => setCurrentScreen('HOME')} onNavigate={(screen, requestId) => { setActiveRequestId(requestId); setCurrentScreen(screen); }} />;
+      case 'MAP':     return <FullScreenMapScreen onBack={() => setCurrentScreen('HOME')} />;
       case 'INBOX':   return <InboxScreen onOpenChat={(id, uid, name) => openChat(id, uid, name, 'INBOX')} />;
       case 'CHAT':    return chatState ? <ChatScreen chatId={chatState.chatId} otherUserName={chatState.otherUserName} onBack={() => setCurrentScreen(chatState.returnScreen)} /> : null;
       case 'PROFILE': return <ProfileScreen onLogout={() => { setIsAuthenticated(false); setCurrentScreen('LOGIN'); }} />;
