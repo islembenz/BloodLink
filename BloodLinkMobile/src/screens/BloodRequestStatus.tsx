@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,12 +9,32 @@ import {
   Dimensions,
   Animated,
   Alert,
+  StatusBar,
+  Platform
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 const { width } = Dimensions.get('window');
 
-// Types de statuts
+// --- Palette de couleurs Premium ---
+const COLORS = {
+  primary: '#E63946', // Blood Red
+  secondary: '#1D3557', // Deep Navy
+  accent: '#A8DADC', // Soft Teal
+  background: '#F1F5F9', // Ultra Light Grey
+  white: '#FFFFFF',
+  status: {
+    pending: '#F59E0B',
+    accepted: '#10B981',
+    completed: '#3B82F6',
+    error: '#EF4444'
+  },
+  text: {
+    dark: '#0F172A',
+    muted: '#64748B'
+  }
+};
+
 const STATUS = {
   PENDING: 'PENDING',
   ACCEPTED: 'ACCEPTED',
@@ -24,31 +44,25 @@ const STATUS = {
 
 const BloodRequestStatus = () => {
   const [status, setStatus] = useState(STATUS.ACCEPTED); 
-  const [fadeAnim] = useState(new Animated.Value(0));
-  const [pulseAnim] = useState(new Animated.Value(1));
+  
+  // -- Animations --
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideY = useRef(new Animated.Value(30)).current;
+  const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    // Fade in intro
-    Animated.timing(fadeAnim, {
-      toValue: 1,
-      duration: 800,
-      useNativeDriver: true,
-    }).start();
+    // Séquence d'entrée
+    Animated.parallel([
+      Animated.timing(fadeAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
+      Animated.spring(slideY, { toValue: 0, tension: 50, friction: 7, useNativeDriver: true })
+    ]).start();
 
-    // Pulse animation for searching
+    // Pulse organique si en attente
     if (status === STATUS.PENDING) {
       Animated.loop(
         Animated.sequence([
-          Animated.timing(pulseAnim, {
-            toValue: 1.2,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseAnim, {
-            toValue: 1,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
+          Animated.timing(pulseAnim, { toValue: 1.15, duration: 1500, useNativeDriver: true }),
+          Animated.timing(pulseAnim, { toValue: 1, duration: 1500, useNativeDriver: true })
         ])
       ).start();
     }
@@ -57,135 +71,107 @@ const BloodRequestStatus = () => {
   const handleCancel = () => {
     Alert.alert(
       "Annuler la demande",
-      "Êtes-vous sûr de vouloir annuler votre demande de sang ?",
+      "Cette action est irréversible. Confirmer ?",
       [
-        { text: "Non", style: "cancel" },
-        { 
-          text: "Oui, annuler", 
-          onPress: () => setStatus(STATUS.CANCELLED),
-          style: "destructive" 
-        }
+        { text: "Retour", style: "cancel" },
+        { text: "Oui, annuler", onPress: () => setStatus(STATUS.CANCELLED), style: "destructive" }
       ]
     );
   };
 
-  const renderStatusStep = (stepStatus, label, isLast = false) => {
-    const isActive = status === stepStatus || 
-                   (status === STATUS.ACCEPTED && stepStatus === STATUS.PENDING) ||
-                   (status === STATUS.COMPLETED);
-                   
-    const isCurrent = status === stepStatus;
-
-    return (
-      <View style={styles.stepContainer}>
-        <View style={styles.stepIndicatorContainer}>
-          <View style={[
-            styles.stepCircle, 
-            isActive && styles.activeStepCircle,
-            isCurrent && styles.currentStepCircle
-          ]}>
-            {isActive && <View style={styles.innerCircle} />}
-          </View>
-          {!isLast && <View style={[styles.stepLine, isActive && styles.activeStepLine]} />}
-        </View>
-        <Text style={[
-          styles.stepLabel, 
-          isActive && styles.activeStepLabel,
-          isCurrent && styles.currentStepLabel
-        ]}>
-          {label}
-        </Text>
+  // --- Composants de design ---
+  const StatusDot = ({ isActive, isCurrent, isLast }) => (
+    <View style={styles.stepIndicatorContainer}>
+      <View style={[
+        styles.stepCircle, 
+        isActive && { borderColor: COLORS.primary },
+        isCurrent && { backgroundColor: COLORS.primary, shadowColor: COLORS.primary, elevation: 8 }
+      ]}>
+        {isActive && !isCurrent && <View style={styles.innerCircle} />}
+        {isCurrent && <View style={[styles.innerCircle, { backgroundColor: 'white' }]} />}
       </View>
-    );
-  };
+      {!isLast && <View style={[styles.stepLine, isActive && { backgroundColor: COLORS.primary }]} />}
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <StatusBar barStyle="dark-content" />
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         
-        {/* Header Section */}
-        <Animated.View style={[styles.header, { opacity: fadeAnim }]}>
-          <Text style={styles.title}>Suivi du Don</Text>
-          <Text style={styles.subtitle}>Demande d'urgence • Groupe O+</Text>
+        {/* Header Premium */}
+        <Animated.View style={[styles.header, { opacity: fadeAnim, transform: [{ translateY: slideY }] }]}>
+          <View>
+            <Text style={styles.title}>Statut Urgence</Text>
+            <View style={styles.badgeRow}>
+              <View style={styles.bloodBadge}><Text style={styles.bloodBadgeText}>O+</Text></View>
+              <Text style={styles.subtitle}>ID: #REQ-8829</Text>
+            </View>
+          </View>
+          <TouchableOpacity style={styles.notifIcon}>
+            <View style={styles.dot} />
+          </TouchableOpacity>
         </Animated.View>
 
-        {/* Status Tracker Card */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Évolution de la demande</Text>
-          <View style={styles.stepsWrapper}>
-            {renderStatusStep(STATUS.PENDING, "Demande envoyée")}
-            {renderStatusStep(STATUS.ACCEPTED, "Donneur accepté")}
-            {renderStatusStep(STATUS.COMPLETED, "Don effectué", true)}
+        {/* Tracker Progress Card */}
+        <View style={styles.mainCard}>
+          <Text style={styles.cardHeader}>Progression du don</Text>
+          
+          <View style={styles.timeline}>
+            {[
+              { id: STATUS.PENDING, label: "Demande publiée", desc: "Visible par les donneurs" },
+              { id: STATUS.ACCEPTED, label: "Donneur en route", desc: "Arrivée estimée 15 min" },
+              { id: STATUS.COMPLETED, label: "Don finalisé", desc: "Sauver une vie" }
+            ].map((step, index, array) => {
+              const isActive = status === step.id || (status === STATUS.ACCEPTED && index === 0) || (status === STATUS.COMPLETED);
+              const isCurrent = status === step.id;
+              return (
+                <View key={step.id} style={styles.stepRow}>
+                  <StatusDot isActive={isActive} isCurrent={isCurrent} isLast={index === array.length - 1} />
+                  <View style={styles.stepTextContainer}>
+                    <Text style={[styles.stepLabel, isActive && styles.textActive]}>{step.label}</Text>
+                    <Text style={styles.stepDesc}>{step.desc}</Text>
+                  </View>
+                </View>
+              );
+            })}
           </View>
         </View>
 
-        {/* QR Code Section (Only if Accepted) */}
+        {/* Dynamic Contextual Section */}
         {status === STATUS.ACCEPTED && (
-          <Animated.View style={[styles.qrCard, { opacity: fadeAnim }]}>
-            <Text style={styles.qrTitle}>Validation du don</Text>
-            <Text style={styles.qrDescription}>
-              Le donneur scannera ce code pour confirmer son arrivée et le prélèvement.
-            </Text>
+          <Animated.View style={[styles.actionCard, { opacity: fadeAnim }]}>
+            <View style={styles.qrHeader}>
+              <Text style={styles.qrTitle}>Validation QR</Text>
+              <Text style={styles.qrSub}>Présentez ce code au donneur à son arrivée</Text>
+            </View>
             
-            <View style={styles.qrWrapper}>
-              <View style={styles.qrBorder}>
-                <QRCode
-                  value="BLOODLINK-REQ-12345"
-                  size={180}
-                  color="#1D3557"
-                  backgroundColor="white"
-                />
-              </View>
+            <View style={styles.qrContainer}>
+               <View style={styles.qrGlow}>
+                <QRCode value="BLOODLINK-123" size={160} color={COLORS.secondary} backgroundColor="transparent" />
+               </View>
             </View>
 
-            <View style={styles.infoBadge}>
-              <Text style={styles.infoText}>Identifiant: #REQ-8829</Text>
-            </View>
+            <TouchableOpacity style={styles.chatButton} activeOpacity={0.8}>
+                <Text style={styles.chatButtonText}>Contacter le donneur</Text>
+            </TouchableOpacity>
           </Animated.View>
         )}
 
-        {/* Pending State Layout */}
         {status === STATUS.PENDING && (
-          <View style={styles.pendingContainer}>
-            <Text style={styles.loaderTitle}>Recherche d'un donneur...</Text>
-            <View style={styles.pulseContainer}>
-               <Animated.View style={[
-                 styles.pulseCircle,
-                 { transform: [{ scale: pulseAnim }], opacity: pulseAnim.interpolate({
-                   inputRange: [1, 1.2],
-                   outputRange: [0.6, 0.2]
-                 }) }
-               ]} />
-               <View style={[styles.pulseCircle, { position: 'absolute', opacity: 0.8 }]} />
-            </View>
-            <Text style={styles.pendingText}>
-              Nous avons alerté les donneurs à proximité. Vous serez notifié dès qu'un donneur accepte.
-            </Text>
+          <View style={styles.searchingArea}>
+             <Animated.View style={[styles.pulseCircle, { transform: [{ scale: pulseAnim }], opacity: pulseAnim.interpolate({ inputRange: [1, 1.15], outputRange: [0.3, 0] }) }]} />
+             <View style={styles.pulseCore} />
+             <Text style={styles.searchingTitle}>Recherche en cours...</Text>
+             <Text style={styles.searchingSub}>Nous avons alerté 12 donneurs à proximité</Text>
           </View>
         )}
 
-        {/* Cancellation Section */}
+        {/* Footer Actions */}
         {(status === STATUS.PENDING || status === STATUS.ACCEPTED) && (
-          <TouchableOpacity 
-            style={styles.cancelButton} 
-            onPress={handleCancel}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.cancelButtonText}>Annuler ma demande</Text>
+          <TouchableOpacity style={styles.ghostButton} onPress={handleCancel}>
+            <Text style={styles.ghostButtonText}>Annuler la demande d'urgence</Text>
           </TouchableOpacity>
-        )}
-
-        {/* Cancelled State */}
-        {status === STATUS.CANCELLED && (
-          <View style={styles.cancelledCard}>
-            <Text style={styles.cancelledText}>Demande Annulée</Text>
-            <TouchableOpacity 
-              style={styles.retryButton}
-              onPress={() => setStatus(STATUS.PENDING)}
-            >
-              <Text style={styles.retryButtonText}>Relancer une demande</Text>
-            </TouchableOpacity>
-          </View>
         )}
 
       </ScrollView>
@@ -194,208 +180,71 @@ const BloodRequestStatus = () => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
+  container: { flex: 1, backgroundColor: COLORS.background },
+  scrollContent: { padding: 24, paddingBottom: 60 },
+  header: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    marginBottom: 32,
+    marginTop: Platform.OS === 'android' ? 20 : 0
   },
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 40,
+  title: { fontSize: 28, fontWeight: '900', color: COLORS.secondary, letterSpacing: -1 },
+  badgeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
+  bloodBadge: { backgroundColor: COLORS.primary, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, marginRight: 8 },
+  bloodBadgeText: { color: 'white', fontWeight: 'bold', fontSize: 13 },
+  subtitle: { fontSize: 14, color: COLORS.text.muted, fontWeight: '600' },
+  notifIcon: { width: 44, height: 44, backgroundColor: 'white', borderRadius: 14, justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10, elevation: 2 },
+  dot: { width: 8, height: 8, backgroundColor: COLORS.primary, borderRadius: 4, position: 'absolute', top: 12, right: 12, borderWidth: 2, borderColor: 'white' },
+  
+  mainCard: { 
+    backgroundColor: 'white', 
+    borderRadius: 28, 
+    padding: 24, 
+    shadowColor: COLORS.secondary, 
+    shadowOpacity: 0.08, 
+    shadowRadius: 24, 
+    elevation: 4,
+    marginBottom: 24
   },
-  header: {
-    marginBottom: 25,
-    marginTop: 10,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: '#1D3557',
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#457B9D',
-    marginTop: 4,
-    fontWeight: '500',
-  },
-  card: {
-    backgroundColor: 'white',
-    borderRadius: 24,
-    padding: 24,
-    marginBottom: 20,
-    shadowColor: '#1D3557',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.05,
-    shadowRadius: 15,
-    elevation: 5,
-  },
-  cardTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#1D3557',
-    marginBottom: 25,
-  },
-  stepsWrapper: {
-    paddingLeft: 10,
-  },
-  stepContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  stepIndicatorContainer: {
+  cardHeader: { fontSize: 17, fontWeight: '800', color: COLORS.secondary, marginBottom: 28 },
+  timeline: { paddingLeft: 4 },
+  stepRow: { flexDirection: 'row', marginBottom: 4 },
+  stepIndicatorContainer: { alignItems: 'center', width: 24, marginRight: 18 },
+  stepCircle: { width: 22, height: 22, borderRadius: 11, borderWidth: 3, borderColor: '#E2E8F0', backgroundColor: 'white', zIndex: 1, justifyContent: 'center', alignItems: 'center' },
+  innerCircle: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#CBD5E1' },
+  stepLine: { width: 3, height: 45, backgroundColor: '#F1F5F9', marginTop: -2, marginBottom: -2 },
+  stepTextContainer: { flex: 1, paddingTop: 0 },
+  stepLabel: { fontSize: 16, fontWeight: '700', color: '#94A3B8' },
+  textActive: { color: COLORS.secondary },
+  stepDesc: { fontSize: 13, color: '#94A3B8', marginTop: 2, marginBottom: 20 },
+
+  actionCard: { 
+    backgroundColor: COLORS.secondary, 
+    borderRadius: 30, 
+    padding: 28, 
     alignItems: 'center',
-    width: 30,
-  },
-  stepCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: '#E2E8F0',
-    backgroundColor: 'white',
-    zIndex: 1,
-  },
-  activeStepCircle: {
-    borderColor: '#E63946',
-  },
-  currentStepCircle: {
-    backgroundColor: '#E63946',
-    transform: [{ scale: 1.2 }],
-  },
-  innerCircle: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#E63946',
-    position: 'absolute',
-    top: 4,
-    left: 4,
-  },
-  stepLine: {
-    width: 2,
-    height: 40,
-    backgroundColor: '#E2E8F0',
-  },
-  activeStepLine: {
-    backgroundColor: '#E63946',
-  },
-  stepLabel: {
-    marginLeft: 15,
-    fontSize: 16,
-    color: '#94A3B8',
-    height: 40,
-    fontWeight: '500',
-  },
-  activeStepLabel: {
-    color: '#1D3557',
-  },
-  currentStepLabel: {
-    fontWeight: '700',
-    color: '#E63946',
-  },
-  qrCard: {
-    backgroundColor: 'white',
-    borderRadius: 24,
-    padding: 24,
-    alignItems: 'center',
-    marginBottom: 20,
-    shadowColor: '#1D3557',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
+    shadowColor: COLORS.secondary,
+    shadowOpacity: 0.3,
     shadowRadius: 20,
-    elevation: 8,
+    elevation: 10
   },
-  qrTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#1D3557',
-    marginBottom: 10,
-  },
-  qrDescription: {
-    fontSize: 14,
-    color: '#457B9D',
-    textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 25,
-    paddingHorizontal: 10,
-  },
-  qrWrapper: {
-    padding: 15,
-    backgroundColor: '#F8FAFC',
-    borderRadius: 20,
-    marginBottom: 20,
-  },
-  qrBorder: {
-    padding: 10,
-    backgroundColor: 'white',
-    borderRadius: 12,
-  },
-  infoBadge: {
-    backgroundColor: '#F1FAEE',
-    paddingHorizontal: 15,
-    paddingVertical: 8,
-    borderRadius: 100,
-  },
-  infoText: {
-    color: '#1D3557',
-    fontWeight: '600',
-    fontSize: 12,
-  },
-  cancelButton: {
-    paddingVertical: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cancelButtonText: {
-    color: '#E63946',
-    fontWeight: '600',
-    fontSize: 16,
-  },
-  pendingContainer: {
-    alignItems: 'center',
-    padding: 20,
-    marginBottom: 20,
-  },
-  loaderTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#1D3557',
-    marginBottom: 15,
-  },
-  pendingText: {
-    textAlign: 'center',
-    color: '#64748B',
-    lineHeight: 22,
-  },
-  cancelledCard: {
-    padding: 30,
-    backgroundColor: '#FFF1F2',
-    borderRadius: 24,
-    alignItems: 'center',
-  },
-  cancelledText: {
-    color: '#E63946',
-    fontWeight: '700',
-    fontSize: 18,
-    marginBottom: 15,
-  },
-  retryButton: {
-    backgroundColor: '#E63946',
-    paddingHorizontal: 25,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  retryButtonText: {
-    color: 'white',
-    fontWeight: '600',
-  },
-  pulseCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#E6394620',
-    marginBottom: 20,
-  },
+  qrHeader: { alignItems: 'center', marginBottom: 24 },
+  qrTitle: { color: 'white', fontSize: 19, fontWeight: '800' },
+  qrSub: { color: 'rgba(255,255,255,0.6)', textAlign: 'center', fontSize: 13, marginTop: 4 },
+  qrContainer: { padding: 20, backgroundColor: 'white', borderRadius: 24, marginBottom: 28 },
+  qrGlow: { shadowColor: COLORS.primary, shadowOpacity: 0.2, shadowRadius: 15 },
+  chatButton: { backgroundColor: 'rgba(255,255,255,0.1)', paddingVertical: 16, width: '100%', borderRadius: 18, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
+  chatButtonText: { color: 'white', fontWeight: '700', fontSize: 15 },
+
+  searchingArea: { alignItems: 'center', padding: 40 },
+  pulseCircle: { position: 'absolute', width: 140, height: 140, borderRadius: 70, backgroundColor: COLORS.primary },
+  pulseCore: { width: 20, height: 20, borderRadius: 10, backgroundColor: COLORS.primary, marginBottom: 20 },
+  searchingTitle: { fontSize: 18, fontWeight: '800', color: COLORS.secondary },
+  searchingSub: { color: COLORS.text.muted, marginTop: 8, fontSize: 14 },
+
+  ghostButton: { marginTop: 24, padding: 16, alignItems: 'center' },
+  ghostButtonText: { color: COLORS.primary, fontWeight: '700', fontSize: 15, opacity: 0.8 }
 });
 
 export default BloodRequestStatus;
