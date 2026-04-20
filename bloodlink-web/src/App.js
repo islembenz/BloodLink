@@ -1,23 +1,23 @@
 import React, { useState } from 'react';
+import { ClipboardList, Droplet, Truck, UserCircle } from 'lucide-react';
 import DonationHistory from './pages/donationHistory';
 
 import TruckPlanning from './pages/TruckPlanning';
 
 
+import RequestsManagement from './pages/requestsManagement';
+
 // On crée des composants "vides" pour l'instant pour les autres pages
-const RequestsPage = () => <div className="p-8 text-2xl font-bold">Interface des Demandes (En construction...)</div>;
-const ActivityPage = () => <div className="p-8 text-2xl font-bold">Interface d'Activités (En construction...)</div>;
+const ProfilePage = () => <div className="p-8 text-2xl font-bold">Interface Profil (En construction...)</div>;
 
 function App() {
     const [activeTab, setActiveTab] = useState('history'); // L'onglet par défaut
 
     const menuItems = [
-
-        { id: 'history', label: 'Historique des Dons',  icon: '📋' },
-        { id: 'requests', label: 'Mes Demandes',        icon: '🩸' },
-        { id: 'activity', label: 'Activités & Scans',   icon: '📊' },
-        { id: 'trucks', label: 'Planning Camions', icon: '🚚' }
-
+        { id: 'history', label: 'Gestion des Dons', icon: <ClipboardList size={20} /> },
+        { id: 'requests', label: 'Mes Demandes', icon: <Droplet size={20} /> },
+        { id: 'trucks', label: 'Planning Camions', icon: <Truck size={20} /> },
+        { id: 'profile', label: 'Profile', icon: <UserCircle size={20} /> },
     ];
 
     return (
@@ -32,9 +32,8 @@ function App() {
                         <button
                             key={item.id}
                             onClick={() => setActiveTab(item.id)}
-                            className={`w-full flex items-center px-6 py-4 transition-colors ${
-                                activeTab === item.id ? 'bg-red-900 border-l-4 border-white' : 'hover:bg-red-800'
-                            }`}
+                            className={`w-full flex items-center px-6 py-4 transition-colors ${activeTab === item.id ? 'bg-red-900 border-l-4 border-white' : 'hover:bg-red-800'
+                                }`}
                         >
                             <span className="mr-3">{item.icon}</span>
                             {item.label}
@@ -45,10 +44,10 @@ function App() {
 
             {/* --- CONTENU PRINCIPAL --- */}
             <div className="flex-1 overflow-auto">
-                {activeTab === 'history'  && <DonationHistory />}
-                {activeTab === 'requests' && <RequestsPage />}
+                {activeTab === 'history' && <DonationHistory />}
+                {activeTab === 'requests' && <RequestsManagement />}
                 {activeTab === 'trucks' && <TruckPlanning />}
-                {activeTab === 'activity' && <ActivityPage />}
+                {activeTab === 'profile' && <ProfilePage />}
             </div>
         </div>
     );
