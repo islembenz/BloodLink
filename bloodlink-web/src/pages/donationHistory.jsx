@@ -54,7 +54,8 @@ const StatCard = ({ label, value, color, iconColor, icon: Icon }) => (
 // ─── Composant Détails du Don ──────────────────────────────────────────────────
 const DonationDetails = ({ donation, onBack }) => {
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <>
+    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden print:hidden">
       {/* En-tête des détails */}
       <div className="bg-gray-50 border-b border-gray-100 p-6 flex items-center justify-between">
         <div className="flex items-center gap-4">
@@ -175,6 +176,84 @@ const DonationDetails = ({ donation, onBack }) => {
         )}
       </div>
     </div>
+
+    {/* VERSION IMPRESSION - MODÈLE OFFICIEL PRÉDÉFINI */}
+    <div className="hidden print:block p-12 font-serif bg-white min-h-screen text-black">
+      
+      {/* En-tête Administratif */}
+      <div className="flex justify-between items-start mb-10 border-b pb-4 border-gray-300">
+        <div className="text-[10px] uppercase leading-tight font-bold">
+          <p>République Algérienne Démocratique et Populaire</p>
+          <p>Ministère de la Santé</p>
+          <p>Direction de la Santé et de la Population</p>
+          <p className="mt-2 text-gray-700">{donation.hospital}</p>
+        </div>
+        <div className="text-right">
+          <h1 className="text-3xl font-black text-red-700 tracking-tighter">BloodLink</h1>
+          <p className="text-[9px] uppercase font-bold text-gray-400">Système National de Gestion de Sang</p>
+        </div>
+      </div>
+
+      {/* Titre du Document */}
+      <div className="text-center my-12">
+        <h2 className="text-2xl font-bold uppercase underline decoration-double underline-offset-8">
+          Attestation de Don de Sang
+        </h2>
+        <p className="mt-4 font-mono text-sm">Référence : BL-DN-{donation.id.toString().padStart(6, '0')}</p>
+      </div>
+
+      {/* Corps du Document */}
+      <div className="mt-12 space-y-8 text-lg leading-relaxed">
+        <p>
+          Le responsable du centre de transfusion sanguine du <strong>{donation.hospital}</strong> certifie par la présente que :
+        </p>
+
+        <div className="bg-gray-50/50 border-y border-gray-200 py-8 px-6 my-6">
+          <div className="grid grid-cols-1 gap-4 text-xl">
+            <p>Monsieur / Madame : <span className="font-bold ml-2 uppercase italic">{donation.donor}</span></p>
+            <p>Demeurant à : <span className="font-bold ml-2 uppercase italic">{donation.city}</span></p>
+            <p>Numéro de téléphone : <span className="font-bold ml-2 italic">{donation.phone}</span></p>
+          </div>
+        </div>
+
+        <p className="text-justify">
+          S'est présenté(e) le <strong>{new Date(donation.date).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })}</strong> pour effectuer un don de sang bénévole au profit du centre.
+        </p>
+
+        <p className="flex items-center gap-4">
+          Groupe Sanguin identifié : 
+          <span className="text-3xl font-black text-red-600 border-4 border-red-600 px-6 py-2 rounded">
+            {donation.bloodType}
+          </span>
+        </p>
+
+        <p className="italic text-gray-600 text-sm mt-12">
+          En foi de quoi, cette attestation lui est délivrée pour servir et valoir ce que de droit.
+        </p>
+      </div>
+
+      {/* Pied de page / Signatures */}
+      <div className="mt-32 grid grid-cols-2 gap-12 text-center">
+        <div>
+          <p className="font-bold border-b border-black inline-block mb-12 px-4 uppercase text-sm">Signature de l'intéressé(e)</p>
+          <div className="h-24"></div>
+        </div>
+        <div>
+          <p className="text-sm italic mb-2">Fait à {donation.city}, le {new Date().toLocaleDateString("fr-FR")}</p>
+          <p className="font-bold border-b border-black inline-block mb-12 px-4 uppercase text-sm">Cachet et Signature de l'Autorité</p>
+          <div className="h-24"></div>
+        </div>
+      </div>
+
+      {/* Bas de page discret */}
+      <div className="absolute bottom-10 left-12 right-12 border-t pt-4 text-[10px] text-gray-400 flex justify-between uppercase">
+        <span>Document généré par BloodLink Web Portal</span>
+        <span>www.bloodlink.dz</span>
+        <span>Page 1/1</span>
+      </div>
+
+    </div>
+    </>
   );
 };
 
@@ -275,10 +354,10 @@ const DonationHistory = () => {
   const hasActiveFilters = search || filterBlood.length > 0 || filterCity || filterHospital || filterStatus || filterDateFrom || filterDateTo;
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6 font-sans">
+    <div className="min-h-screen bg-gray-50 p-6 font-sans print:bg-white print:p-0">
 
       {/* ── HEADER ──────────────────────────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Gestion des Dons</h1>
           <p className="text-gray-500 mt-1">Consultez et filtrez tous les dons enregistrés</p>
@@ -306,7 +385,7 @@ const DonationHistory = () => {
           onBack={() => setSelectedDonation(null)}
         />
       ) : (
-        <>
+        <div className="print:hidden">
           {/* ── STATS ───────────────────────────────────────────────────────────── */}
           <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-6 mb-8">
 
@@ -539,7 +618,7 @@ const DonationHistory = () => {
               </div>
             )}
           </div>
-        </>
+        </div>
       )}
     </div>
   );

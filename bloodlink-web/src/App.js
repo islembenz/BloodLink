@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { ClipboardList, Droplet, Truck, UserCircle } from 'lucide-react';
+import { ClipboardList, Droplet, Truck, UserCircle, Building2 } from 'lucide-react';
 import DonationHistory from './pages/donationHistory';
 
 import TruckPlanning from './pages/TruckPlanning';
 
 
 import RequestsManagement from './pages/requestsManagement';
+import CenterManagement from './pages/CenterManagement';
 
 // On crée des composants "vides" pour l'instant pour les autres pages
 const ProfilePage = () => <div className="p-8 text-2xl font-bold">Interface Profil (En construction...)</div>;
@@ -17,13 +18,14 @@ function App() {
         { id: 'history', label: 'Gestion des Dons', icon: <ClipboardList size={20} /> },
         { id: 'requests', label: 'Mes Demandes', icon: <Droplet size={20} /> },
         { id: 'trucks', label: 'Planning Camions', icon: <Truck size={20} /> },
+        { id: 'centers', label: 'Gestion des Centres', icon: <Building2 size={20} /> },
         { id: 'profile', label: 'Profile', icon: <UserCircle size={20} /> },
     ];
 
     return (
         <div className="flex min-h-screen bg-gray-100">
             {/* --- SIDEBAR --- */}
-            <div className="w-64 bg-red-700 text-white shadow-xl">
+            <div className="w-64 bg-red-700 text-white shadow-xl print:hidden">
                 <div className="p-6 text-2xl font-bold border-b border-red-800">
                     BloodLink <span className="text-sm font-light">Web</span>
                 </div>
@@ -47,6 +49,7 @@ function App() {
                 {activeTab === 'history' && <DonationHistory />}
                 {activeTab === 'requests' && <RequestsManagement />}
                 {activeTab === 'trucks' && <TruckPlanning />}
+                {activeTab === 'centers' && <CenterManagement />}
                 {activeTab === 'profile' && <ProfilePage />}
             </div>
         </div>
