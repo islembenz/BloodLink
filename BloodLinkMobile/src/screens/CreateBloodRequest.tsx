@@ -12,6 +12,7 @@ import {
   Platform,
   StatusBar
 } from 'react-native';
+import Icon from '@expo/vector-icons/MaterialCommunityIcons';
 
 const { width } = Dimensions.get('window');
 
@@ -29,7 +30,7 @@ const HOSPITALS = [
   'Clinique Taoufik'
 ];
 
-const CreateBloodRequest = ({ onBroadcast }) => {
+const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
   const [urgency, setUrgency] = useState('NORMAL');
   const [selectedGroup, setSelectedGroup] = useState('');
   const [selectedHospital, setSelectedHospital] = useState('');
@@ -48,10 +49,15 @@ const CreateBloodRequest = ({ onBroadcast }) => {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         
         {/* Header */}
-        <Animated.View style={[styles.header, { opacity: fadeAnim }]}>
-          <Text style={styles.title}>Nouvelle Demande</Text>
-          <Text style={styles.subtitle}>Sélectionnez les détails requis</Text>
-        </Animated.View>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={onOpenMenu} style={styles.menuButton}>
+            <Icon name="menu" size={32} color="#1E293B" />
+          </TouchableOpacity>
+          <Animated.View style={{ opacity: fadeAnim, flex: 1 }}>
+            <Text style={styles.title}>Nouvelle Demande</Text>
+            <Text style={styles.subtitle}>Sélectionnez les détails requis</Text>
+          </Animated.View>
+        </View>
 
         {/* Urgency Selector */}
         <View style={styles.section}>
@@ -144,9 +150,10 @@ const CreateBloodRequest = ({ onBroadcast }) => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   scrollContent: { padding: 24, paddingBottom: 40 },
-  header: { marginBottom: 32 },
+  header: { marginBottom: 32, flexDirection: 'row', alignItems: 'center' },
+  menuButton: { marginRight: 16 },
   title: { fontSize: 32, fontWeight: '900', color: '#1E293B', letterSpacing: -1 },
-  subtitle: { fontSize: 16, color: '#64748B', marginTop: 8 },
+  subtitle: { fontSize: 16, color: '#64748B', marginTop: 4 },
   
   section: { marginBottom: 28 },
   sectionTitle: { fontSize: 14, fontWeight: '800', color: '#64748B', marginBottom: 16, textTransform: 'uppercase' },
