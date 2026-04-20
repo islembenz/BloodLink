@@ -155,14 +155,17 @@ export default function DonorAlertsScreen({
                     <Icon name={cfg.icon} size={14} color={cfg.color} />
                     <Text style={[styles.urgencyText, { color: cfg.color }]}>{cfg.label}</Text>
                   </View>
+                  <Text style={styles.patientTag}>Patient: {req.patientName || 'N/A'}</Text>
                   {activeTab === 'REQUESTS' && <Icon name="chevron-right" size={20} color={COLORS.muted} />}
                 </View>
 
                 <View style={styles.cardBody}>
-                   <View style={styles.bloodTypeBox}><Text style={styles.bloodTypeText}>{req.bloodType}</Text></View>
+                   <View style={styles.bloodTypeBox}>
+                      <Text style={styles.bloodTypeText}>{req.bloodTypes?.join(', ') || req.bloodType || '?'}</Text>
+                   </View>
                    <View style={styles.infoCol}>
-                      <Text style={styles.hospitalText} numberOfLines={1}>{req.hospital}</Text>
-                      <Text style={styles.notesText}>{req.status === 'COMPLETED' ? 'Terminé' : 'En cours'}</Text>
+                      <Text style={styles.hospitalText} numberOfLines={1}>{req.title || 'Demande sans titre'}</Text>
+                      <Text style={styles.notesText}>{req.hospital}</Text>
                    </View>
                 </View>
 
@@ -207,8 +210,9 @@ const styles = StyleSheet.create({
   urgencyBadge:  { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   urgencyText:   { fontSize: 10, fontWeight: '900' },
   cardBody:      { flexDirection: 'row', marginBottom: 12, gap: 12 },
-  bloodTypeBox:  { width: 44, height: 44, borderRadius: 12, backgroundColor: '#FEF2F2', justifyContent: 'center', alignItems: 'center' },
-  bloodTypeText: { fontSize: 16, fontWeight: '900', color: COLORS.primary },
+  bloodTypeBox:  { minWidth: 44, height: 44, paddingHorizontal: 8, borderRadius: 12, backgroundColor: '#FEF2F2', justifyContent: 'center', alignItems: 'center' },
+  bloodTypeText: { fontSize: 13, fontWeight: '900', color: COLORS.primary },
+  patientTag:    { fontSize: 11, color: COLORS.muted, fontWeight: '700' },
   infoCol:       { flex: 1, justifyContent: 'center' },
   hospitalText:  { fontSize: 15, fontWeight: '700', color: COLORS.secondary },
   notesText:     { fontSize: 12, color: COLORS.muted },

@@ -173,9 +173,9 @@ export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean
           >
             <View style={styles.activeBannerDot} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.activeBannerTitle}>Demande en cours 🩸</Text>
-              <Text style={styles.activeBannerSub}>
-                {activeRequest.bloodType} • {activeRequest.hospital}
+              <Text style={styles.activeBannerTitle}>{activeRequest.title || 'Demande en cours'} 🩸</Text>
+              <Text style={styles.activeBannerSub} numberOfLines={1}>
+                {activeRequest.bloodTypes?.join(', ') || activeRequest.bloodType} • {activeRequest.hospital}
               </Text>
             </View>
             <Icon name="chevron-right" size={22} color="white" />

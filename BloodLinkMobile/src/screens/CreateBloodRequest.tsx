@@ -35,8 +35,11 @@ const HOSPITALS = [
 
 const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
   const [urgency, setUrgency]               = useState('NORMAL');
-  const [selectedGroup, setSelectedGroup]   = useState('');
+  const [patientName, setPatientName]       = useState('');
+  const [title, setTitle]                   = useState('');
+  const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [selectedHospital, setSelectedHospital] = useState('');
+  const [requiredPeople, setRequiredPeople] = useState('1');
   const [notes, setNotes]                   = useState('');
   const [loading, setLoading]               = useState(false);
 
@@ -50,8 +53,8 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
 
   // ─── Soumission vers Firestore ─────────────────────────────────────────────
   const handleSubmit = async () => {
-    if (!selectedGroup || !selectedHospital) {
-      Alert.alert('Champs requis', 'Veuillez choisir un groupe sanguin et un établissement.');
+    if (!patientName.trim() || !title.trim() || selectedGroups.length === 0 || !selectedHospital) {
+      Alert.alert('Champs requis', 'Veuillez remplir le nom du patient, le titre, choisir au moins un groupe sanguin et un établissement.');
       return;
     }
 
@@ -61,8 +64,11 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
 
       const docRef = await addDoc(collection(db, 'bloodRequests'), {
         urgency,
-        bloodType:  selectedGroup,
+        patientName: patientName.trim(),
+        title:      title.trim(),
+        bloodTypes:  selectedGroups,
         hospital:   selectedHospital,
+        requiredPeople: parseInt(requiredPeople, 10) || 1,
         notes:      notes.trim(),
         status:     'PENDING',
         requesterId: user?.uid || 'anonymous',
@@ -96,6 +102,34 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
           </Animated.View>
         </View>
 
+        {/* Patient Name */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Nom du Patient *</Text>
+          <View style={styles.inputWrapper}>
+             <TextInput 
+                placeholder="Ex: Jean Dupont"
+                style={styles.input}
+                value={patientName}
+                onChangeText={setPatientName}
+                placeholderTextColor="#94A3B8"
+             />
+          </View>
+        </View>
+
+        {/* Request Title */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Titre de la demande *</Text>
+          <View style={styles.inputWrapper}>
+             <TextInput 
+                placeholder="Ex: Urgence Bloc Opératoire"
+                style={styles.input}
+                value={title}
+                onChangeText={setTitle}
+                placeholderTextColor="#94A3B8"
+             />
+          </View>
+        </View>
+
         {/* Urgency Selector */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Niveau d'urgence</Text>
@@ -117,21 +151,39 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
 
         {/* Blood Group Grid */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Groupe Sanguin Requis</Text>
+          <Text style={styles.sectionTitle}>Groupes Sanguins Requis *</Text>
           <View style={styles.groupGrid}>
-            {BLOOD_GROUPS.map((group) => (
+            {BLOOD_GROUPS.map((group) => {
+              const isSelected = selectedGroups.includes(group);
+              return (
               <TouchableOpacity
                 key={group}
-                onPress={() => setSelectedGroup(group)}
+                onPress={() => setSelectedGroups(prev => isSelected ? prev.filter(g => g !== group) : [...prev, group])}
                 style={[
                   styles.groupButton,
-                  selectedGroup === group && { backgroundColor: currentTheme.primary, borderColor: currentTheme.primary }
+                  isSelected && { backgroundColor: currentTheme.primary, borderColor: currentTheme.primary }
                 ]}
               >
-                <Text style={[styles.groupButtonText, selectedGroup === group && { color: 'white' }]}>{group}</Text>
+                <Text style={[styles.groupButtonText, isSelected && { color: 'white' }]}>{group}</Text>
               </TouchableOpacity>
-            ))}
+              );
+            })}
           </View>
+        </View>
+
+        {/* Quantity Selection */}
+        <View style={styles.section}>
+           <Text style={styles.sectionTitle}>Nombre de donneurs nécessaires</Text>
+           <View style={styles.inputWrapper}>
+              <TextInput 
+                 placeholder="Nombre de personnes"
+                 style={styles.input}
+                 keyboardType="numeric"
+                 value={requiredPeople}
+                 onChangeText={setRequiredPeople}
+                 placeholderTextColor="#94A3B8"
+              />
+           </View>
         </View>
 
         {/* Hospital Selector */}
@@ -175,10 +227,10 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
         <TouchableOpacity
           style={[
             styles.submitButton,
-            { backgroundColor: currentTheme.primary, opacity: (!selectedGroup || !selectedHospital || loading) ? 0.6 : 1 }
+            { backgroundColor: currentTheme.primary, opacity: (!patientName.trim() || !title.trim() || selectedGroups.length === 0 || !selectedHospital || loading) ? 0.6 : 1 }
           ]}
           onPress={handleSubmit}
-          disabled={!selectedGroup || !selectedHospital || loading}
+          disabled={!patientName.trim() || !title.trim() || selectedGroups.length === 0 || !selectedHospital || loading}
           activeOpacity={0.9}
         >
           {loading ? (
@@ -223,8 +275,8 @@ const styles = StyleSheet.create({
 
   mainCard:         { backgroundColor: 'white', borderRadius: 20, padding: 20, marginBottom: 24 },
   inputLabel:       { fontSize: 14, fontWeight: '700', color: '#475569', marginBottom: 12 },
-  inputWrapper:     { backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, minHeight: 80 },
-  input:            { fontSize: 15, color: '#1E293B' },
+  inputWrapper:     { backgroundColor: 'white', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 4, borderWidth: 1.5, borderColor: '#E2E8F0', marginBottom: 8 },
+  input:            { fontSize: 15, color: '#1E293B', minHeight: 48 },
 
   submitButton:     { height: 64, borderRadius: 20, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 15, elevation: 8 },
   submitButtonText: { color: 'white', fontSize: 18, fontWeight: '800' },

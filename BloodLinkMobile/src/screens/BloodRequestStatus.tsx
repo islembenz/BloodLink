@@ -154,10 +154,14 @@ const BloodRequestStatus = ({ onBack, onOpenMenu, requestId, onNavigateToChat }:
               <Icon name="menu" size={32} color={COLORS.secondary} />
             </TouchableOpacity>
             <View>
-              <Text style={styles.title}>Statut Urgence</Text>
+              <Text style={styles.title}>{requestData?.title || 'Statut Urgence'}</Text>
               <View style={styles.badgeRow}>
-                <View style={styles.bloodBadge}><Text style={styles.bloodBadgeText}>O+</Text></View>
-                <Text style={styles.subtitle}>ID: #REQ-8829</Text>
+                <View style={styles.bloodBadge}>
+                   <Text style={styles.bloodBadgeText}>
+                      {requestData?.bloodTypes?.join(', ') || 'O+'}
+                   </Text>
+                </View>
+                <Text style={styles.subtitle}>Patient: {requestData?.patientName || 'N/A'}</Text>
               </View>
             </View>
           </View>
