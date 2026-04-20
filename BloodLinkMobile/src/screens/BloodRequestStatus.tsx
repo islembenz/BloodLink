@@ -42,7 +42,7 @@ const STATUS = {
   CANCELLED: 'CANCELLED',
 };
 
-const BloodRequestStatus = () => {
+const BloodRequestStatus = ({ onBack }) => {
   const [status, setStatus] = useState(STATUS.ACCEPTED); 
   
   // -- Animations --
@@ -74,7 +74,12 @@ const BloodRequestStatus = () => {
       "Cette action est irréversible. Confirmer ?",
       [
         { text: "Retour", style: "cancel" },
-        { text: "Oui, annuler", onPress: () => setStatus(STATUS.CANCELLED), style: "destructive" }
+        { text: "Oui, annuler", onPress: () => {
+            setStatus(STATUS.CANCELLED);
+            setTimeout(() => onBack(), 1000); // Retour automatique après annulation
+          }, 
+          style: "destructive" 
+        }
       ]
     );
   };
@@ -108,8 +113,12 @@ const BloodRequestStatus = () => {
               <Text style={styles.subtitle}>ID: #REQ-8829</Text>
             </View>
           </View>
-          <TouchableOpacity style={styles.notifIcon}>
-            <View style={styles.dot} />
+          <TouchableOpacity 
+            style={styles.notifIcon} 
+            onPress={() => onBack()}
+            activeOpacity={0.7}
+          >
+            <Text style={{ fontSize: 18, color: COLORS.secondary, fontWeight: 'bold' }}>✕</Text>
           </TouchableOpacity>
         </Animated.View>
 
