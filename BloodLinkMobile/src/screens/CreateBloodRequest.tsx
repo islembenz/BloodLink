@@ -68,7 +68,7 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
         title:      title.trim(),
         bloodTypes:  selectedGroups,
         hospital:   selectedHospital,
-        requiredPeople: parseInt(requiredPeople, 10) || 1,
+        requiredPeople: Math.min(parseInt(requiredPeople, 10) || 1, 30),
         notes:      notes.trim(),
         status:     'PENDING',
         type:       'CITIZEN_SOS',
