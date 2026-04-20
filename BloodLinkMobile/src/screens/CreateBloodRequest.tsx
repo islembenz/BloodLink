@@ -149,7 +149,7 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scrollContent: { padding: 24, paddingBottom: 40 },
+  scrollContent: { padding: 24, paddingBottom: 140 },
   header: { marginBottom: 32, flexDirection: 'row', alignItems: 'center' },
   menuButton: { marginRight: 16 },
   title: { fontSize: 32, fontWeight: '900', color: '#1E293B', letterSpacing: -1 },

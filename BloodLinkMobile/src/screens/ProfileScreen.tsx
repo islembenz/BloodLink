@@ -9,7 +9,8 @@ import {
   SafeAreaView,
   TextInput,
   Switch,
-  Alert
+  Alert,
+  Dimensions
 } from 'react-native';
 import { 
   User, 
@@ -22,113 +23,155 @@ import {
   LogOut,
   ChevronRight,
   History,
-  Award,
-  Heart
 } from 'lucide-react-native';
 
-const PRIMARY_RED = '#dc2626';
-const SECONDARY_RED = '#fef2f2';
+const { width } = Dimensions.get('window');
 
-export function ProfileScreen() {
+const COLORS = {
+  primary: '#E63946',
+  secondary: '#1D3557',
+  background: '#F8FAFC',
+  white: '#FFFFFF',
+  text: '#1E293B',
+  muted: '#64748B',
+  accent: '#A8DADC',
+  danger: '#EF4444'
+};
+
+export default function ProfileScreen({ onLogout, onGoToHistory }: { onLogout?: () => void, onGoToHistory?: () => void }) {
   const [email, setEmail] = useState('pierre.dupont@email.com');
   const [phone, setPhone] = useState('+216 22 123 456');
   const [isNotificationsEnabled, setIsNotificationsEnabled] = useState(true);
 
+  const confirmLogout = () => {
+    Alert.alert(
+      "Déconnexion",
+      "Êtes-vous sûr de vouloir vous déconnecter ?",
+      [
+        { text: "Annuler", style: "cancel" },
+        { text: "Se déconnecter", onPress: onLogout, style: "destructive" }
+      ]
+    );
+  };
+
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={PRIMARY_RED} />
-      
-      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="light-content" />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         
-        {/* Header avec Niveau à côté du profil */}
+        {/* Header Premium */}
         <View style={styles.header}>
-          <View style={styles.profileHeaderRow}>
-            <View style={styles.profileImageContainer}>
-              <View style={styles.profileImagePlaceholder}>
-                <User size={50} color="#cbd5e1" />
+           <View style={styles.profileBox}>
+              <View style={styles.imageWrapper}>
+                 <View style={styles.placeholderImg}>
+                    <User size={45} color={COLORS.muted} />
+                 </View>
+                 <TouchableOpacity style={styles.editImgBtn}>
+                    <Camera size={16} color="white" />
+                 </TouchableOpacity>
               </View>
-              <TouchableOpacity style={styles.cameraButton}>
-                <Camera size={14} color="white" />
-              </TouchableOpacity>
-            </View>
-            
-            <View style={styles.headerInfo}>
-              <Text style={styles.userNameText}>Pierre Dupont</Text>
-              <View style={styles.levelBadgeHeader}>
-                <Text style={styles.levelTextHeader}>🔥 Niveau 3</Text>
+              <Text style={styles.userName}>Pierre Dupont</Text>
+              <View style={styles.levelBadge}>
+                 <Text style={styles.levelText}>🔥 NIVEAU 3 • SAUVEUR</Text>
               </View>
-            </View>
-          </View>
+           </View>
         </View>
 
-        <View style={styles.content}>
+        <View style={styles.body}>
           
-          {/* MES INFORMATIONS */}
-          <Text style={styles.sectionTitle}>Mes Informations</Text>
-          <View style={styles.infoCard}>
-            <View style={styles.infoRow}>
-              <View style={styles.iconCircle}><User size={18} color={PRIMARY_RED} /></View>
-              <View style={styles.infoDetails}><Text style={styles.infoKey}>Nom & Prénom</Text><Text style={styles.infoValue}>Pierre Dupont</Text></View>
+          {/* Statistiques */}
+          <View style={styles.statsRow}>
+            <View style={styles.statCard}>
+              <Text style={styles.statNum}>12</Text>
+              <Text style={styles.statLabel}>Dons</Text>
             </View>
-            <View style={styles.infoRow}>
-              <View style={styles.iconCircle}><Droplet size={18} color={PRIMARY_RED} /></View>
-              <View style={styles.infoDetails}><Text style={styles.infoKey}>Groupe Sanguin</Text><Text style={styles.infoValue}>A+</Text></View>
+            <View style={styles.statCard}>
+              <Text style={styles.statNum}>36</Text>
+              <Text style={styles.statLabel}>Sauvés</Text>
             </View>
-            <View style={styles.infoRow}>
-              <View style={styles.iconCircle}><Mail size={18} color={PRIMARY_RED} /></View>
-              <View style={styles.infoDetails}><Text style={styles.infoKey}>Email</Text><TextInput style={styles.input} value={email} onChangeText={setEmail} /></View>
+            <View style={styles.statCard}>
+              <Text style={styles.statNum}>4.8</Text>
+              <Text style={styles.statLabel}>Score</Text>
             </View>
-            <View style={styles.infoRow}>
-              <View style={styles.iconCircle}><Phone size={18} color={PRIMARY_RED} /></View>
-              <View style={styles.infoDetails}><Text style={styles.infoKey}>Téléphone</Text><TextInput style={styles.input} value={phone} onChangeText={setPhone} /></View>
-            </View>
-            <TouchableOpacity style={styles.changePasswordRow}>
-              <View style={styles.iconCircle}><Lock size={18} color={PRIMARY_RED} /></View>
-              <Text style={styles.changePasswordText}>Changer mon mot de passe</Text>
-              <ChevronRight size={18} color="#94A3B8" />
-            </TouchableOpacity>
           </View>
 
-          {/* HISTORIQUE */}
-          <Text style={styles.sectionTitle}>Historique</Text>
+          {/* Informations Personnelles */}
+          <Text style={styles.sectionHeader}>Informations Personnelles</Text>
           <View style={styles.infoCard}>
-            <TouchableOpacity style={styles.historyRow}>
-              <Award size={20} color={PRIMARY_RED} /><Text style={styles.historyText}>Mes dons effectués</Text><ChevronRight size={18} color="#94A3B8" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.historyRow}>
-              <Heart size={20} color={PRIMARY_RED} /><Text style={styles.historyText}>Dons reçus</Text><ChevronRight size={18} color="#94A3B8" />
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.historyRow, { borderBottomWidth: 0 }]}>
-              <History size={20} color={PRIMARY_RED} /><Text style={styles.historyText}>Mes activités</Text><ChevronRight size={18} color="#94A3B8" />
-            </TouchableOpacity>
-          </View>
-
-          {/* MES NIVEAUX (Badges discrets) */}
-          <Text style={styles.sectionTitle}>Mes Récompenses</Text>
-          <View style={styles.badgeRowContainer}>
-             {['🥇', '🥈', '🥉', '🏅'].map((emoji, index) => (
-               <View key={index} style={styles.badgeItem}>
-                 <View style={styles.badgeCircle}><Text style={{fontSize: 20}}>{emoji}</Text></View>
+            <View style={styles.infoRow}>
+               <View style={[styles.iconBox, { backgroundColor: COLORS.primary + '15' }]}>
+                  <Droplet size={20} color={COLORS.primary} />
                </View>
-             ))}
+               <View style={styles.infoText}>
+                  <Text style={styles.inputLabel}>Groupe Sanguin</Text>
+                  <Text style={styles.inputValue}>A+</Text>
+               </View>
+            </View>
+
+            <View style={styles.infoRow}>
+               <View style={[styles.iconBox, { backgroundColor: COLORS.secondary + '15' }]}>
+                  <Mail size={20} color={COLORS.secondary} />
+               </View>
+               <View style={styles.infoText}>
+                  <Text style={styles.inputLabel}>Email</Text>
+                  <TextInput style={styles.editableInput} value={email} onChangeText={setEmail} />
+               </View>
+            </View>
+
+            <View style={styles.infoRow}>
+               <View style={[styles.iconBox, { backgroundColor: COLORS.accent + '30' }]}>
+                  <Phone size={20} color={COLORS.secondary} />
+               </View>
+               <View style={styles.infoText}>
+                  <Text style={styles.inputLabel}>Téléphone</Text>
+                  <TextInput style={styles.editableInput} value={phone} onChangeText={setPhone} />
+               </View>
+            </View>
           </View>
 
-          {/* NOTIFICATIONS */}
-          <Text style={styles.sectionTitle}>Réglages</Text>
+          {/* Activité */}
+          <Text style={styles.sectionHeader}>Activités</Text>
           <View style={styles.infoCard}>
-            <View style={styles.notificationRow}>
-              <Bell size={20} color={PRIMARY_RED} />
-              <Text style={styles.notificationText}>Notifications</Text>
-              <Switch value={isNotificationsEnabled} onValueChange={setIsNotificationsEnabled} trackColor={{ false: "#cbd5e1", true: PRIMARY_RED }} />
+            <TouchableOpacity style={styles.menuItem} onPress={onGoToHistory}>
+               <View style={[styles.iconBox, { backgroundColor: '#F1F5F9' }]}>
+                  <History size={20} color={COLORS.secondary} />
+               </View>
+               <Text style={styles.menuLabel}>Historique des dons & demandes</Text>
+               <ChevronRight size={18} color={COLORS.muted} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Paramètres */}
+          <Text style={styles.sectionHeader}>Paramètres & Sécurité</Text>
+          <View style={styles.infoCard}>
+            <TouchableOpacity style={styles.menuItem}>
+               <View style={[styles.iconBox, { backgroundColor: '#F1F5F9' }]}>
+                  <Lock size={20} color={COLORS.secondary} />
+               </View>
+               <Text style={styles.menuLabel}>Changer le mot de passe</Text>
+               <ChevronRight size={18} color={COLORS.muted} />
+            </TouchableOpacity>
+
+            <View style={[styles.menuItem, { borderBottomWidth: 0 }]}>
+               <View style={[styles.iconBox, { backgroundColor: '#F1F5F9' }]}>
+                  <Bell size={20} color={COLORS.secondary} />
+               </View>
+               <Text style={styles.menuLabel}>Notifications Push</Text>
+               <Switch 
+                  value={isNotificationsEnabled} 
+                  onValueChange={setIsNotificationsEnabled}
+                  trackColor={{ false: "#E2E8F0", true: COLORS.primary }}
+                  thumbColor="white"
+               />
             </View>
           </View>
 
           {/* DECONNEXION */}
-          <TouchableOpacity style={styles.logoutButton} onPress={() => Alert.alert("Déconnexion")}>
-            <LogOut size={20} color="white" />
+          <TouchableOpacity style={styles.logoutButton} onPress={confirmLogout}>
+            <LogOut size={20} color={COLORS.danger} />
             <Text style={styles.logoutText}>Déconnexion</Text>
           </TouchableOpacity>
-          
+
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -136,48 +179,31 @@ export function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: PRIMARY_RED },
-  container: { flex: 1, backgroundColor: '#f9fafb' },
-  header: { 
-    backgroundColor: PRIMARY_RED, 
-    paddingBottom: 40, 
-    paddingTop: 30,
-    paddingHorizontal: 25,
-    borderBottomLeftRadius: 40,
-    borderBottomRightRadius: 40
-  },
-  profileHeaderRow: { flexDirection: 'row', alignItems: 'center' },
-  profileImageContainer: { position: 'relative' },
-  profileImagePlaceholder: { width: 80, height: 80, borderRadius: 40, backgroundColor: 'white', justifyContent: 'center', alignItems: 'center' },
-  cameraButton: { position: 'absolute', bottom: 0, right: 0, backgroundColor: '#1e293b', padding: 6, borderRadius: 12, borderWidth: 2, borderColor: PRIMARY_RED },
-  headerInfo: { marginLeft: 20 },
-  userNameText: { color: 'white', fontSize: 20, fontWeight: 'bold' },
-  levelBadgeHeader: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, marginTop: 5, alignSelf: 'flex-start' },
-  levelTextHeader: { color: 'white', fontWeight: 'bold', fontSize: 12 },
-
-  content: { padding: 20 },
-  sectionTitle: { fontSize: 13, fontWeight: '800', color: '#64748B', marginBottom: 12, marginTop: 15, textTransform: 'uppercase' },
-  infoCard: { backgroundColor: 'white', padding: 15, borderRadius: 20, marginBottom: 15, elevation: 2 },
-  infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, borderBottomWidth: 1, borderBottomColor: '#F8FAFC', paddingBottom: 8 },
-  iconCircle: { width: 34, height: 34, borderRadius: 17, backgroundColor: SECONDARY_RED, justifyContent: 'center', alignItems: 'center' },
-  infoDetails: { marginLeft: 12, flex: 1 },
-  infoKey: { fontSize: 10, color: '#94A3B8' },
-  infoValue: { fontSize: 14, fontWeight: '700', color: '#1E293B' },
-  input: { fontSize: 14, fontWeight: '700', color: PRIMARY_RED, padding: 0 },
-
-  changePasswordRow: { flexDirection: 'row', alignItems: 'center', marginTop: 5 },
-  changePasswordText: { flex: 1, marginLeft: 12, fontSize: 14, fontWeight: '700', color: '#1E293B' },
-
-  historyRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F8FAFC' },
-  historyText: { flex: 1, marginLeft: 12, fontSize: 14, fontWeight: '600', color: '#1E293B' },
-
-  badgeRowContainer: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-  badgeItem: { alignItems: 'center' },
-  badgeCircle: { width: 55, height: 55, borderRadius: 27.5, backgroundColor: 'white', justifyContent: 'center', alignItems: 'center', elevation: 2, borderWidth: 1, borderColor: '#F1F5F9' },
-
-  notificationRow: { flexDirection: 'row', alignItems: 'center' },
-  notificationText: { flex: 1, marginLeft: 12, fontSize: 14, fontWeight: '700', color: '#1E293B' },
-
-  logoutButton: { flexDirection: 'row', backgroundColor: PRIMARY_RED, padding: 16, borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginTop: 20, marginBottom: 30 },
-  logoutText: { color: 'white', fontSize: 16, fontWeight: '800', marginLeft: 10 }
+  container: { flex: 1, backgroundColor: COLORS.background },
+  scrollContent: { paddingBottom: 140 },
+  header: { backgroundColor: COLORS.secondary, height: 240, borderBottomLeftRadius: 40, borderBottomRightRadius: 40, alignItems: 'center', justifyContent: 'center', paddingTop: 20 },
+  profileBox: { alignItems: 'center' },
+  imageWrapper: { position: 'relative', marginBottom: 16 },
+  placeholderImg: { width: 100, height: 100, borderRadius: 34, backgroundColor: 'white', justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 20 },
+  editImgBtn: { position: 'absolute', bottom: -5, right: -5, backgroundColor: COLORS.primary, width: 34, height: 34, borderRadius: 12, justifyContent: 'center', alignItems: 'center', borderWidth: 3, borderColor: COLORS.secondary },
+  userName: { color: 'white', fontSize: 24, fontWeight: '900', letterSpacing: -0.5 },
+  levelBadge: { backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 16, paddingVertical: 6, borderRadius: 100, marginTop: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
+  levelText: { color: 'white', fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  body: { padding: 24, marginTop: -40 },
+  statsRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 32 },
+  statCard: { width: (width - 64) / 3, backgroundColor: 'white', padding: 16, borderRadius: 24, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 15, elevation: 4 },
+  statNum: { fontSize: 20, fontWeight: '900', color: COLORS.secondary },
+  statLabel: { fontSize: 12, color: COLORS.muted, fontWeight: '600', marginTop: 2 },
+  sectionHeader: { fontSize: 13, fontWeight: '800', color: COLORS.muted, marginBottom: 16, textTransform: 'uppercase', letterSpacing: 1 },
+  infoCard: { backgroundColor: 'white', borderRadius: 28, padding: 20, marginBottom: 24, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 20, elevation: 2 },
+  infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
+  iconBox: { width: 44, height: 44, borderRadius: 14, justifyContent: 'center', alignItems: 'center' },
+  infoText: { marginLeft: 16, flex: 1 },
+  inputLabel: { fontSize: 12, color: COLORS.muted, fontWeight: '700', marginBottom: 2 },
+  inputValue: { fontSize: 16, color: COLORS.secondary, fontWeight: '800' },
+  editableInput: { fontSize: 16, color: COLORS.secondary, fontWeight: '800', padding: 0 },
+  menuItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
+  menuLabel: { flex: 1, marginLeft: 16, fontSize: 15, fontWeight: '700', color: COLORS.secondary },
+  logoutButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 20, borderRadius: 20, marginTop: 10, borderWidth: 2, borderColor: COLORS.danger + '20' },
+  logoutText: { color: COLORS.danger, fontWeight: '800', fontSize: 16, marginLeft: 10 }
 });
