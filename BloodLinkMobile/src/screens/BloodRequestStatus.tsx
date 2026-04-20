@@ -269,9 +269,15 @@ const BloodRequestStatus = ({ onBack, onOpenMenu, requestId, onNavigateToChat }:
             ) : (
               <TouchableOpacity style={styles.scanBtn} onPress={() => setShowScanner(true)}>
                 <Icon name="camera" size={24} color={COLORS.secondary} />
-                <Text style={styles.scanBtnText}>Scanner le Pass</Text>
+                <Text style={styles.scanBtnText}>Scanner le Pass du Donneur</Text>
               </TouchableOpacity>
             )}
+
+            <View style={styles.progressionDetail}>
+               <Text style={styles.progressionDetailText}>
+                 {requestData?.acceptedCount || 0} / {requestData?.requiredPeople || 30} donneurs trouvés
+               </Text>
+            </View>
             
             <TouchableOpacity 
               style={[styles.finalizeBtn, (!scannedData && donors.length === 0) && { opacity: 0.5 }]} 
@@ -439,6 +445,8 @@ const styles = StyleSheet.create({
   simBtns: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
   simBtn: { backgroundColor: COLORS.background, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0' },
   simBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.secondary },
+  progressionDetail: { marginBottom: 15, alignItems: 'center' },
+  progressionDetailText: { color: 'white', fontWeight: 'bold', fontSize: 14 },
 });
 
 export default BloodRequestStatus;

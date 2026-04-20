@@ -174,14 +174,18 @@ const CreateBloodRequest = ({ onBroadcast, onBack, onOpenMenu }) => {
 
         {/* Quantity Selection */}
         <View style={styles.section}>
-           <Text style={styles.sectionTitle}>Nombre de donneurs nécessaires</Text>
+           <Text style={styles.sectionTitle}>Nombre de donneurs nécessaires (Max 30)</Text>
            <View style={styles.inputWrapper}>
               <TextInput 
-                 placeholder="Nombre de personnes"
+                 placeholder="Nombre de personnes (Max 30)"
                  style={styles.input}
                  keyboardType="numeric"
                  value={requiredPeople}
-                 onChangeText={setRequiredPeople}
+                 onChangeText={(val) => {
+                    const n = parseInt(val, 10);
+                    if (n > 30) setRequiredPeople('30');
+                    else setRequiredPeople(val);
+                 }}
                  placeholderTextColor="#94A3B8"
               />
            </View>

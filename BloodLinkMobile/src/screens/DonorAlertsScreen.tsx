@@ -9,7 +9,7 @@ import Icon from '@expo/vector-icons/MaterialCommunityIcons';
 import { auth, db } from '../api/firebaseConfig';
 import {
   collection, query, where, onSnapshot,
-  doc, serverTimestamp, getDoc, collectionGroup, setDoc
+  doc, serverTimestamp, getDoc, collectionGroup, setDoc, updateDoc
 } from 'firebase/firestore';
 
 const { width } = Dimensions.get('window');
@@ -84,6 +84,17 @@ export default function DonorAlertsScreen({
     if (!currentUser || !userData) return;
     setAccepting(request.id);
     try {
+      // Vérifier le nombre actuel d'acceptations
+      const snap = await getDoc(doc(db, 'bloodRequests', request.id));
+      const data = snap.data();
+      const currentCount = data?.acceptedCount || 0;
+      const limit = data?.requiredPeople || 30;
+
+      if (currentCount >= limit) {
+        Alert.alert('Limite atteinte', 'Cette demande a déjà reçu le nombre maximum de donneurs nécessaires.');
+        return;
+      }
+
       await setDoc(doc(db, 'bloodRequests', request.id, 'acceptances', currentUser.uid), {
         donorId:    currentUser.uid,
         donorName:  userData.fullName || 'Donneur',
@@ -92,6 +103,12 @@ export default function DonorAlertsScreen({
         email:      currentUser.email,
         acceptedAt: serverTimestamp(),
       });
+
+      // Mettre à jour le compteur (Simulation simple, l'idéal serait une cloud function)
+      await updateDoc(doc(db, 'bloodRequests', request.id), {
+        acceptedCount: currentCount + 1
+      });
+
       setActiveTab('MINE');
     } catch (e: any) {
       Alert.alert('Erreur', e.message);
@@ -101,7 +118,9 @@ export default function DonorAlertsScreen({
   };
 
   const availableRequests = allRequests.filter(req => 
-    !myDonations.some(my => my.id === req.id) && req.requesterId !== currentUser?.uid
+    !myDonations.some(my => my.id === req.id) && 
+    req.requesterId !== currentUser?.uid &&
+    (req.acceptedCount || 0) < (req.requiredPeople || 30)
   );
 
   const citizenRequests = availableRequests.filter(req => req.type !== 'HOSPITAL_SOS');
@@ -182,6 +201,22 @@ export default function DonorAlertsScreen({
                       <Text style={styles.hospitalText} numberOfLines={1}>{req.title || 'Demande sans titre'}</Text>
                       <Text style={styles.notesText}>{req.hospital}</Text>
                    </View>
+                </View>
+
+                {req.notes ? (
+                  <View style={styles.detailsBox}>
+                    <Icon name="information-variant" size={16} color={COLORS.muted} />
+                    <Text style={styles.detailsText} numberOfLines={2}>{req.notes}</Text>
+                  </View>
+                ) : null}
+
+                <View style={styles.progressionRow}>
+                  <View style={styles.progressBarBg}>
+                    <View style={[styles.progressBarFill, { width: `${Math.min(((req.acceptedCount || 0) / (req.requiredPeople || 30)) * 100, 100)}%` }]} />
+                  </View>
+                  <Text style={styles.progressionText}>
+                    {req.acceptedCount || 0} / {req.requiredPeople || 30} donneurs
+                  </Text>
                 </View>
 
                 {activeTab === 'DISPO' && (
@@ -313,4 +348,10 @@ const styles = StyleSheet.create({
   qrDetailText: { fontSize: 13, color: COLORS.secondary, fontWeight: '700', marginBottom: 5 },
   closeBtn: { backgroundColor: COLORS.secondary, paddingVertical: 14, paddingHorizontal: 40, borderRadius: 14 },
   closeBtnText: { color: 'white', fontWeight: '800' },
+  detailsBox: { flexDirection: 'row', backgroundColor: '#F8FAFC', padding: 10, borderRadius: 12, marginTop: 5, gap: 8, alignItems: 'center' },
+  detailsText: { fontSize: 12, color: COLORS.muted, fontStyle: 'italic', flex: 1 },
+  progressionRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 10 },
+  progressBarBg: { flex: 1, height: 6, backgroundColor: '#E2E8F0', borderRadius: 3, overflow: 'hidden' },
+  progressBarFill: { height: '100%', backgroundColor: COLORS.success, borderRadius: 3 },
+  progressionText: { fontSize: 11, fontWeight: '700', color: COLORS.muted },
 });
