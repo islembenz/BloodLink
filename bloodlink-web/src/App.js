@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import DonorManagement from './pages/donorManagement';
+import DonationHistory from './pages/donationHistory';
 
 // On crée des composants "vides" pour l'instant pour les autres pages
 const RequestsPage = () => <div className="p-8 text-2xl font-bold">Interface des Demandes (En construction...)</div>;
@@ -9,9 +10,10 @@ function App() {
     const [activeTab, setActiveTab] = useState('search'); // L'onglet par défaut
 
     const menuItems = [
-        { id: 'search', label: 'Recherche Donneurs', icon: '🔍' },
-        { id: 'requests', label: 'Mes Demandes', icon: '🩸' },
-        { id: 'activity', label: 'Activités & Scans', icon: '📊' },
+        { id: 'search',  label: 'Recherche Donneurs',  icon: '🔍' },
+        { id: 'history', label: 'Historique des Dons',  icon: '📋' },
+        { id: 'requests', label: 'Mes Demandes',        icon: '🩸' },
+        { id: 'activity', label: 'Activités & Scans',   icon: '📊' },
     ];
 
     return (
@@ -39,7 +41,8 @@ function App() {
 
             {/* --- CONTENU PRINCIPAL --- */}
             <div className="flex-1 overflow-auto">
-                {activeTab === 'search' && <DonorManagement />}
+                {activeTab === 'search'   && <DonorManagement />}
+                {activeTab === 'history'  && <DonationHistory />}
                 {activeTab === 'requests' && <RequestsPage />}
                 {activeTab === 'activity' && <ActivityPage />}
             </div>
