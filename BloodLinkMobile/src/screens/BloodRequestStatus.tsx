@@ -9,7 +9,8 @@ import {
   Alert,
   StatusBar,
   Platform,
-  StyleSheet
+  StyleSheet,
+  Modal
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
@@ -36,6 +37,8 @@ const BloodRequestStatus = ({ onBack, onOpenMenu, requestId, onNavigateToChat }:
   const [status, setStatus]           = useState(STATUS.PENDING);
   const [requestData, setRequestData] = useState<any>(null);
   const [donors, setDonors]           = useState<any[]>([]);
+  const [showScanner, setShowScanner] = useState(false);
+  const [scannedData, setScannedData] = useState<any>(null);
 
   const fadeAnim  = useRef(new Animated.Value(0)).current;
   const slideY    = useRef(new Animated.Value(30)).current;
@@ -118,13 +121,42 @@ const BloodRequestStatus = ({ onBack, onOpenMenu, requestId, onNavigateToChat }:
       [
         { text: "Retour", style: "cancel" },
         { text: "Oui, annuler", onPress: () => {
-            setStatus(STATUS.CANCELLED);
-            setTimeout(() => onBack(), 1000); // Retour automatique après annulation
+            updateDoc(doc(db, 'bloodRequests', requestId!), { status: STATUS.CANCELLED });
+            setTimeout(() => onBack(), 1000);
           }, 
           style: "destructive" 
         }
       ]
     );
+  };
+
+  const handleFinalize = async (donorId?: string) => {
+    if (!requestId) return;
+    try {
+      await updateDoc(doc(db, 'bloodRequests', requestId), {
+        status: STATUS.COMPLETED,
+        finalizedAt: serverTimestamp(),
+        finalizedDonorId: donorId || 'scanned_donor'
+      });
+      Alert.alert("Succès", "Don finalisé avec succès ! Merci d'avoir sauvé une vie.");
+    } catch (e) {
+      Alert.alert("Erreur", "Impossible de finaliser le don.");
+    }
+  };
+
+  const simulateScan = (data: string) => {
+    try {
+      const parsed = JSON.parse(data);
+      if (parsed.requestId === requestId) {
+        setScannedData(parsed);
+        Alert.alert("QR Code Valide", "Donneur identifié. Vous pouvez maintenant finaliser.");
+      } else {
+        Alert.alert("Erreur", "Ce QR Code ne correspond pas à cette demande.");
+      }
+    } catch (e) {
+      Alert.alert("Erreur", "Format de QR Code invalide.");
+    }
+    setShowScanner(false);
   };
 
   // --- Composants de design ---
@@ -225,20 +257,33 @@ const BloodRequestStatus = ({ onBack, onOpenMenu, requestId, onNavigateToChat }:
         {status === STATUS.ACCEPTED && (
           <Animated.View style={[styles.actionCard, { opacity: fadeAnim }]}>
             <View style={styles.qrHeader}>
-              <Text style={styles.qrTitle}>Don en cours...</Text>
-              <Text style={styles.qrSub}>Présentez ce code si nécessaire ou finalisez une fois le don terminé.</Text>
-            </View>
-            <View style={[styles.qrContainer, styles.qrGlow]}>
-               <QRCode value={requestId || 'dummy'} size={180} color={COLORS.secondary} />
+              <Icon name="qrcode-scan" size={40} color="white" />
+              <Text style={styles.qrTitle}>Validation du Donneur</Text>
+              <Text style={styles.qrSub}>Scannez le Pass de Validation du donneur une fois sur place.</Text>
             </View>
             
-            <TouchableOpacity style={styles.finalizeBtn} onPress={handleFinalize}>
+            {scannedData ? (
+              <View style={styles.scannedInfo}>
+                <Text style={styles.scannedText}>✅ Donneur Validé</Text>
+              </View>
+            ) : (
+              <TouchableOpacity style={styles.scanBtn} onPress={() => setShowScanner(true)}>
+                <Icon name="camera" size={24} color={COLORS.secondary} />
+                <Text style={styles.scanBtnText}>Scanner le Pass</Text>
+              </TouchableOpacity>
+            )}
+            
+            <TouchableOpacity 
+              style={[styles.finalizeBtn, (!scannedData && donors.length === 0) && { opacity: 0.5 }]} 
+              onPress={() => handleFinalize(scannedData?.donorId)}
+              disabled={!scannedData && donors.length === 0}
+            >
                <Icon name="check-decagram" size={20} color="white" />
-               <Text style={styles.finalizeBtnText}>Confirmer & Finaliser le don</Text>
+               <Text style={styles.finalizeBtnText}>Finaliser la demande</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={[styles.chatButton, { marginTop: 12 }]} onPress={onBack}>
-               <Text style={styles.chatButtonText}>Fermer</Text>
+            <TouchableOpacity style={[styles.ghostButtonWhite, { marginTop: 12 }]} onPress={onBack}>
+               <Text style={styles.ghostButtonWhiteText}>Fermer</Text>
             </TouchableOpacity>
           </Animated.View>
         )}
@@ -260,6 +305,39 @@ const BloodRequestStatus = ({ onBack, onOpenMenu, requestId, onNavigateToChat }:
         )}
 
       </ScrollView>
+
+      {/* MODAL SCANNER (SIMULATION OU CAMERA) */}
+      <Modal visible={showScanner} animationType="slide">
+        <SafeAreaView style={styles.scannerModal}>
+          <View style={styles.scannerHeader}>
+            <Text style={styles.scannerTitle}>Scanner le Pass</Text>
+            <TouchableOpacity onPress={() => setShowScanner(false)}>
+              <Icon name="close" size={28} color={COLORS.secondary} />
+            </TouchableOpacity>
+          </View>
+          
+          <View style={styles.scannerViewport}>
+             <Icon name="qrcode-scan" size={150} color={COLORS.muted} opacity={0.3} />
+             <Text style={styles.scannerHint}>Placez le QR Code dans le cadre</Text>
+          </View>
+
+          <View style={styles.scannerFooter}>
+            <Text style={styles.simText}>Simulation de Scan pour test :</Text>
+            <View style={styles.simBtns}>
+              {donors.map(donor => (
+                <TouchableOpacity 
+                  key={donor.id} 
+                  style={styles.simBtn} 
+                  onPress={() => simulateScan(JSON.stringify({ requestId, donorId: donor.donorId }))}
+                >
+                  <Text style={styles.simBtnText}>Simuler {donor.donorName}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </SafeAreaView>
+      </Modal>
+
     </SafeAreaView>
   );
 };
@@ -343,8 +421,24 @@ const styles = StyleSheet.create({
   donorName:       { fontSize: 15, fontWeight: '700', color: COLORS.secondary },
   donorBlood:      { fontSize: 12, color: COLORS.text.muted, marginTop: 2 },
   contactBtns:     { flexDirection: 'row', alignItems: 'center' },
-  finalizeBtn:     { backgroundColor: '#10B981', paddingVertical: 16, width: '100%', borderRadius: 18, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 10, shadowColor: '#10B981', shadowOpacity: 0.3, shadowRadius: 10, elevation: 5 },
+  finalizeBtn:     { backgroundColor: '#10B981', paddingVertical: 16, width: '100%', borderRadius: 18, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 10, shadowColor: '#10B981', shadowOpacity: 0.3, shadowRadius: 10, elevation: 5, marginTop: 15 },
   finalizeBtnText: { color: 'white', fontWeight: '800', fontSize: 15 },
+  scanBtn: { backgroundColor: 'white', paddingVertical: 14, paddingHorizontal: 24, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  scanBtnText: { color: COLORS.secondary, fontWeight: '800' },
+  scannedInfo: { backgroundColor: 'rgba(255,255,255,0.2)', padding: 12, borderRadius: 12, marginBottom: 15 },
+  scannedText: { color: 'white', fontWeight: 'bold' },
+  ghostButtonWhite: { padding: 12 },
+  ghostButtonWhiteText: { color: 'white', opacity: 0.7, fontWeight: '700' },
+  scannerModal: { flex: 1, backgroundColor: 'white' },
+  scannerHeader: { flexDirection: 'row', justifyContent: 'space-between', padding: 20, alignItems: 'center' },
+  scannerTitle: { fontSize: 22, fontWeight: '900', color: COLORS.secondary },
+  scannerViewport: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC', margin: 20, borderRadius: 30, borderStyle: 'dashed', borderWidth: 2, borderColor: '#CBD5E1' },
+  scannerHint: { marginTop: 20, color: COLORS.text.muted, fontWeight: '600' },
+  scannerFooter: { padding: 30, alignItems: 'center' },
+  simText: { fontSize: 13, color: COLORS.text.muted, marginBottom: 15 },
+  simBtns: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
+  simBtn: { backgroundColor: COLORS.background, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0' },
+  simBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.secondary },
 });
 
 export default BloodRequestStatus;

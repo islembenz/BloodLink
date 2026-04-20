@@ -10,8 +10,10 @@ import {
   StatusBar,
   Alert,
   Platform,
-  Modal
+  Modal,
+  ActivityIndicator
 } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from '@expo/vector-icons/MaterialCommunityIcons';
 import MapView, { Marker } from 'react-native-maps';
@@ -37,6 +39,8 @@ export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean
   const [activeRequest, setActiveRequest] = useState<any>(null); // demande que j'ai créé
   const [activeDonation, setActiveDonation] = useState<any>(null); // don que j'ai accepté
   const [showIneligibilityBanner, setShowIneligibilityBanner] = useState(!eligible);
+  const [showQRModal, setShowQRModal] = useState(false);
+  const [qrValue, setQrValue] = useState('');
 
   useEffect(() => {
     const user = auth.currentUser;
@@ -88,7 +92,9 @@ export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean
         if (reqId) {
           const d = await getDoc(doc(db, 'bloodRequests', reqId));
           if (d.exists() && d.data().status === 'PENDING') {
-            setActiveDonation({ id: d.id, ...d.data() });
+            const data = { id: d.id, ...d.data() };
+            setActiveDonation(data);
+            setQrValue(JSON.stringify({ requestId: d.id, donorId: user.uid }));
           } else {
             setActiveDonation(null);
           }
@@ -157,17 +163,17 @@ export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean
         {activeDonation && (
           <TouchableOpacity
             style={[styles.activeBanner, { backgroundColor: COLORS.secondary }]}
-            onPress={() => onNavigate?.('ALERTS')}
+            onPress={() => setShowQRModal(true)}
             activeOpacity={0.85}
           >
             <View style={[styles.activeBannerDot, { backgroundColor: COLORS.success }]} />
             <View style={{ flex: 1 }}>
               <Text style={styles.activeBannerTitle}>Engagement de Don 🤝</Text>
               <Text style={styles.activeBannerSub}>
-                Donneur pour : {activeDonation.hospital}
+                Donneur pour : {activeDonation.hospital} (Appuyez pour le QR)
               </Text>
             </View>
-            <Icon name="chevron-right" size={22} color="white" />
+            <Icon name="qrcode" size={24} color="white" />
           </TouchableOpacity>
         )}
 
@@ -240,6 +246,38 @@ export default function HomeScreen({ eligible, onNavigate }: { eligible: boolean
         </View>
 
       </ScrollView>
+
+      {/* MODAL QR PASS DONNEUR */}
+      <Modal visible={showQRModal} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <View style={styles.qrModalContent}>
+            <View style={styles.modalHeader}>
+               <Text style={styles.modalTitle}>Pass de Validation</Text>
+               <TouchableOpacity onPress={() => setShowQRModal(false)}>
+                 <Icon name="close" size={24} color={COLORS.secondary} />
+               </TouchableOpacity>
+            </View>
+            
+            <View style={styles.qrContainer}>
+              <QRCode value={qrValue} size={200} color={COLORS.secondary} />
+            </View>
+
+            <Text style={styles.qrInstruction}>
+              Faites scanner ce code par le demandeur après votre don pour valider l'action.
+            </Text>
+
+            <View style={styles.qrDetails}>
+               <Text style={styles.qrDetailText}>📍 {activeDonation?.hospital}</Text>
+               <Text style={styles.qrDetailText}>🩸 Besoin : {activeDonation?.bloodTypes?.join(', ')}</Text>
+            </View>
+
+            <TouchableOpacity style={styles.closeBtn} onPress={() => setShowQRModal(false)}>
+               <Text style={styles.closeBtnText}>Fermer</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
     </SafeAreaView>
   );
 }
@@ -279,4 +317,14 @@ const styles = StyleSheet.create({
   activeBannerDot:  { width: 10, height: 10, borderRadius: 5, backgroundColor: 'white', opacity: 0.8 },
   activeBannerTitle:{ color: 'white', fontWeight: '800', fontSize: 15 },
   activeBannerSub:  { color: 'rgba(255,255,255,0.75)', fontSize: 12, marginTop: 2 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  qrModalContent: { backgroundColor: 'white', borderRadius: 32, padding: 24, width: '100%', alignItems: 'center' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 30 },
+  modalTitle: { fontSize: 20, fontWeight: '900', color: COLORS.secondary },
+  qrContainer: { padding: 20, backgroundColor: 'white', borderRadius: 24, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 20, elevation: 5, marginBottom: 25 },
+  qrInstruction: { textAlign: 'center', color: COLORS.text, fontSize: 14, lineHeight: 20, marginBottom: 20 },
+  qrDetails: { width: '100%', backgroundColor: COLORS.background, padding: 15, borderRadius: 16, marginBottom: 25 },
+  qrDetailText: { fontSize: 13, color: COLORS.secondary, fontWeight: '700', marginBottom: 5 },
+  closeBtn: { backgroundColor: COLORS.secondary, paddingVertical: 14, paddingHorizontal: 40, borderRadius: 14 },
+  closeBtnText: { color: 'white', fontWeight: '800' },
 });

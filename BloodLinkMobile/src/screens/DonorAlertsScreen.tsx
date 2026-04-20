@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  StatusBar, ActivityIndicator, Alert, Linking, Dimensions
+  StatusBar, ActivityIndicator, Alert, Linking, Dimensions, Modal
 } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from '@expo/vector-icons/MaterialCommunityIcons';
 import { auth, db } from '../api/firebaseConfig';
@@ -41,23 +42,23 @@ export default function DonorAlertsScreen({
   const [userData, setUserData]   = useState<any>(null);
 
   const currentUser = auth.currentUser;
+  const [showQRModal, setShowQRModal]     = useState(false);
+  const [qrValue, setQrValue]             = useState('');
+  const [selectedDonation, setSelectedDonation] = useState<any>(null);
 
   useEffect(() => {
     if (!currentUser) return;
 
-    // 1. Charger Profil
     getDoc(doc(db, 'users', currentUser.uid)).then(snap => {
       if (snap.exists()) setUserData(snap.data());
     });
 
-    // 2. Écouter TOUTES les demandes PENDING
     const qAll = query(collection(db, 'bloodRequests'), where('status', '==', 'PENDING'));
     const unsubAll = onSnapshot(qAll, snap => {
       setAllRequests(snap.docs.map(d => ({ id: d.id, ...d.data() })));
       setLoading(false);
     });
 
-    // 3. Écouter MES engagements (Dons acceptés)
     const qDonations = query(collectionGroup(db, 'acceptances'), where('donorId', '==', currentUser.uid));
     const unsubDonations = onSnapshot(qDonations, async (snap) => {
       const acceptedIds = snap.docs.map(d => d.ref.parent.parent?.id);
@@ -71,7 +72,6 @@ export default function DonorAlertsScreen({
       setMyDonations(list);
     });
 
-    // 4. Écouter MES propres demandes créées (Mes Alertes)
     const qRequests = query(collection(db, 'bloodRequests'), where('requesterId', '==', currentUser.uid));
     const unsubRequests = onSnapshot(qRequests, snap => {
       setMyRequests(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a:any, b:any) => b.createdAt?.seconds - a.createdAt?.seconds));
@@ -191,29 +191,74 @@ export default function DonorAlertsScreen({
                 )}
                 
                 {activeTab === 'MINE' && (
-                  <View style={styles.mineActions}>
-                    {req.type !== 'HOSPITAL_SOS' ? (
-                      <>
-                        <TouchableOpacity style={styles.chatBtn} onPress={() => onNavigateToChat?.(`${req.id}_${currentUser?.uid}`, req.requesterId, 'Demandeur')}>
-                          <Icon name="chat-outline" size={20} color={COLORS.secondary} /><Text style={styles.chatBtnText}>Chat</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.waBtn} onPress={() => Linking.openURL(`https://wa.me/${req.requesterPhone?.replace(/\s/g, '')}`)}>
-                          <Icon name="whatsapp" size={20} color="white" /><Text style={styles.waBtnText}>WhatsApp</Text>
-                        </TouchableOpacity>
-                      </>
-                    ) : (
-                      <View style={styles.hospitalNotice}>
-                        <Icon name="information-outline" size={16} color={COLORS.muted} />
-                        <Text style={styles.hospitalNoticeText}>Présentez-vous directement à l'hôpital.</Text>
-                      </View>
-                    )}
-                  </View>
+                  <>
+                    <View style={styles.mineActions}>
+                      {req.type !== 'HOSPITAL_SOS' ? (
+                        <>
+                          <TouchableOpacity style={styles.chatBtn} onPress={() => onNavigateToChat?.(`${req.id}_${currentUser?.uid}`, req.requesterId, 'Demandeur')}>
+                            <Icon name="chat-outline" size={20} color={COLORS.secondary} /><Text style={styles.chatBtnText}>Chat</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity style={styles.waBtn} onPress={() => Linking.openURL(`https://wa.me/${req.requesterPhone?.replace(/\s/g, '')}`)}>
+                            <Icon name="whatsapp" size={20} color="white" /><Text style={styles.waBtnText}>WhatsApp</Text>
+                          </TouchableOpacity>
+                        </>
+                      ) : (
+                        <View style={styles.hospitalNotice}>
+                          <Icon name="information-outline" size={16} color={COLORS.muted} />
+                          <Text style={styles.hospitalNoticeText}>Présentez-vous directement à l'hôpital.</Text>
+                        </View>
+                      )}
+                    </View>
+                    <TouchableOpacity 
+                      style={styles.passBtn} 
+                      onPress={() => {
+                        setQrValue(JSON.stringify({ requestId: req.id, donorId: currentUser?.uid }));
+                        setSelectedDonation(req);
+                        setShowQRModal(true);
+                      }}
+                    >
+                      <Icon name="qrcode" size={20} color="white" />
+                      <Text style={styles.passBtnText}>Mon Pass de Validation</Text>
+                    </TouchableOpacity>
+                  </>
                 )}
               </TouchableOpacity>
             );
           })
         )}
       </ScrollView>
+
+      {/* MODAL QR PASS DONNEUR */}
+      <Modal visible={showQRModal} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <View style={styles.qrModalContent}>
+            <View style={styles.modalHeader}>
+               <Text style={styles.modalTitle}>Pass de Donneur</Text>
+               <TouchableOpacity onPress={() => setShowQRModal(false)}>
+                 <Icon name="close" size={24} color={COLORS.secondary} />
+               </TouchableOpacity>
+            </View>
+            
+            <View style={styles.qrContainer}>
+              <QRCode value={qrValue} size={200} color={COLORS.secondary} />
+            </View>
+
+            <Text style={styles.qrInstruction}>
+              Montrez ce code au demandeur après votre don pour qu'il puisse valider la procédure.
+            </Text>
+
+            <View style={styles.qrDetails}>
+               <Text style={styles.qrDetailText}>🏥 {selectedDonation?.hospital}</Text>
+               <Text style={styles.qrDetailText}>🩸 {selectedDonation?.bloodTypes?.join(', ') || selectedDonation?.bloodType}</Text>
+            </View>
+
+            <TouchableOpacity style={styles.closeBtn} onPress={() => setShowQRModal(false)}>
+               <Text style={styles.closeBtnText}>Fermer</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
     </SafeAreaView>
   );
 }
@@ -256,4 +301,16 @@ const styles = StyleSheet.create({
   emptyTitle:    { fontSize: 16, fontWeight: '800', color: COLORS.secondary, marginTop: 15 },
   hospitalNotice: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#F8FAFC', padding: 10, borderRadius: 10 },
   hospitalNoticeText: { fontSize: 12, color: COLORS.muted, fontWeight: '600' },
+  passBtn:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 48, borderRadius: 12, backgroundColor: COLORS.secondary, gap: 10, marginTop: 12 },
+  passBtnText:   { color: 'white', fontWeight: '800', fontSize: 13 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  qrModalContent: { backgroundColor: 'white', borderRadius: 32, padding: 24, width: '100%', alignItems: 'center' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 30 },
+  modalTitle: { fontSize: 20, fontWeight: '900', color: COLORS.secondary },
+  qrContainer: { padding: 20, backgroundColor: 'white', borderRadius: 24, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 20, elevation: 5, marginBottom: 25 },
+  qrInstruction: { textAlign: 'center', color: COLORS.secondary, fontSize: 14, lineHeight: 20, marginBottom: 20, opacity: 0.7 },
+  qrDetails: { width: '100%', backgroundColor: COLORS.background, padding: 15, borderRadius: 16, marginBottom: 25 },
+  qrDetailText: { fontSize: 13, color: COLORS.secondary, fontWeight: '700', marginBottom: 5 },
+  closeBtn: { backgroundColor: COLORS.secondary, paddingVertical: 14, paddingHorizontal: 40, borderRadius: 14 },
+  closeBtnText: { color: 'white', fontWeight: '800' },
 });
