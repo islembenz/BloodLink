@@ -1,0 +1,221 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usepackage{setspace}
+
+% ── Couleurs ──
+\definecolor{bloodred}{RGB}{230,57,70}
+\definecolor{navyblue}{RGB}{29,53,87}
+\definecolor{codebg}{RGB}{248,250,252}
+\definecolor{codegreen}{RGB}{16,185,129}
+\definecolor{codegray}{RGB}{100,116,139}
+
+% ── Hyperliens ──
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navyblue,
+  urlcolor=bloodred,
+  citecolor=navyblue
+}
+
+% ── En-têtes / pieds de page ──
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\leftmark}
+\fancyhead[R]{\small BloodLink}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ── Listings ──
+\lstset{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{codegray!30},
+  keywordstyle=\color{navyblue}\bfseries,
+  stringstyle=\color{bloodred},
+  commentstyle=\color{codegreen}\itshape,
+  numbers=left,
+  numberstyle=\tiny\color{codegray},
+  tabsize=2,
+  showstringspaces=false
+}
+
+% ── Espacement ──
+\onehalfspacing
+
+\begin{document}
+
+% ════════════════════════════════════════════════
+% PAGE DE GARDE
+% ════════════════════════════════════════════════
+\begin{titlepage}
+\centering
+\vspace*{1cm}
+
+{\Large \textbf{République Algérienne Démocratique et Populaire}}\\[0.3cm]
+{\large Ministère de l'Enseignement Supérieur et de la Recherche Scientifique}\\[1cm]
+
+{\Large \textbf{Université / Institut}}\\[0.3cm]
+{\large Département d'Informatique}\\[2cm]
+
+\rule{\textwidth}{1.5pt}\\[0.5cm]
+{\Huge \textbf{\textcolor{bloodred}{BloodLink}}}\\[0.3cm]
+{\Large \textit{Application mobile et web de gestion\\du don de sang en Algérie}}\\[0.3cm]
+\rule{\textwidth}{1.5pt}\\[2cm]
+
+{\large \textbf{Rapport de Projet de Fin d'Études}}\\[1cm]
+
+\begin{tabular}{ll}
+\textbf{Réalisé par :} & [Nom et Prénom] \\
+\textbf{Encadré par :} & [Nom de l'encadrant] \\
+\end{tabular}
+
+\vfill
+{\large \textbf{Année Universitaire : 2025 -- 2026}}
+\end{titlepage}
+
+% ════════════════════════════════════════════════
+% REMERCIEMENTS
+% ════════════════════════════════════════════════
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+
+Nous tenons à exprimer notre profonde gratitude à toutes les personnes qui ont contribué à la réalisation de ce projet.
+
+Nous remercions tout d'abord notre encadrant pour ses conseils avisés, son suivi rigoureux et sa disponibilité tout au long de ce travail.
+
+Nous adressons également nos remerciements aux membres du jury qui nous font l'honneur d'évaluer ce travail.
+
+Enfin, nous remercions nos familles et nos proches pour leur soutien indéfectible.
+
+% ════════════════════════════════════════════════
+% TABLE DES MATIÈRES
+% ════════════════════════════════════════════════
+\tableofcontents
+\newpage
+
+% ════════════════════════════════════════════════
+% LISTE DES FIGURES ET TABLEAUX
+% ════════════════════════════════════════════════
+\listoffigures
+\addcontentsline{toc}{chapter}{Liste des figures}
+\listoftables
+\addcontentsline{toc}{chapter}{Liste des tableaux}
+\newpage
+
+% ════════════════════════════════════════════════
+% INTRODUCTION GÉNÉRALE
+% ════════════════════════════════════════════════
+\chapter*{Introduction Générale}
+\addcontentsline{toc}{chapter}{Introduction Générale}
+
+Le don de sang constitue un acte médical vital et irremplaçable. En Algérie, l'Agence Nationale du Sang (ANS) fait face à un défi majeur : assurer un approvisionnement constant en produits sanguins pour répondre aux besoins des hôpitaux, des urgences chirurgicales et des patients atteints de maladies chroniques. Malgré les campagnes de sensibilisation, le fossé entre l'offre et la demande en poches de sang reste considérable, aggravé par des difficultés logistiques et un manque de coordination entre les donneurs potentiels et les structures de santé.
+
+Dans ce contexte, les technologies de l'information et de la communication (TIC) offrent des solutions prometteuses pour moderniser et optimiser la chaîne du don de sang. Les applications mobiles et les plateformes web permettent de connecter les acteurs du don de sang en temps réel, de géolocaliser les centres de collecte et de gérer les demandes urgentes de manière efficace.
+
+C'est dans cette perspective que s'inscrit le projet \textbf{BloodLink}, une solution numérique complète composée d'une \textbf{application mobile React Native} destinée aux donneurs et aux citoyens, et d'un \textbf{portail web d'administration React.js} destiné aux professionnels de santé et aux administrateurs. L'application vise à faciliter la mise en relation entre les personnes ayant besoin de sang et les donneurs volontaires, tout en intégrant des fonctionnalités innovantes telles que l'intelligence artificielle (Gemini AI), la gamification, la messagerie en temps réel et la validation par QR Code.
+
+Le présent rapport est structuré en trois chapitres :
+\begin{itemize}
+  \item \textbf{Chapitre 1 :} Généralités sur le contexte de travail et méthodologie de développement.
+  \item \textbf{Chapitre 2 :} Analyse et spécification des besoins.
+  \item \textbf{Chapitre 3 :} Conception et réalisation.
+\end{itemize}
+
+% ════════════════════════════════════════════════
+% CHAPITRE 1
+% ════════════════════════════════════════════════
+\input{chapitre1}
+
+% ════════════════════════════════════════════════
+% CHAPITRE 2
+% ════════════════════════════════════════════════
+\input{chapitre2}
+
+% ════════════════════════════════════════════════
+% CHAPITRE 3
+% ════════════════════════════════════════════════
+\input{chapitre3}
+
+% ════════════════════════════════════════════════
+% CONCLUSION GÉNÉRALE
+% ════════════════════════════════════════════════
+\chapter*{Conclusion Générale}
+\addcontentsline{toc}{chapter}{Conclusion Générale}
+
+Le projet \textbf{BloodLink} a permis de concevoir et de réaliser une solution numérique complète et innovante pour la gestion du don de sang en Algérie. Cette solution se compose de deux volets complémentaires : une application mobile multiplateforme développée avec \textbf{React Native / Expo} et un portail web d'administration développé avec \textbf{React.js}.
+
+L'application mobile offre aux donneurs et aux citoyens un ensemble de fonctionnalités essentielles : la création et la diffusion de demandes de sang urgentes, l'exploration et l'acceptation des alertes, la messagerie en temps réel, la validation des dons par QR Code, la géolocalisation des centres de collecte, un système de gamification avec badges et scores, un assistant intelligent alimenté par Gemini AI, et un support multilingue (français/anglais).
+
+Le portail web permet aux administrateurs et aux centres de santé de gérer les demandes de sang, de valider les dons par scan QR, de planifier les camions de collecte mobile, de gérer les centres de don et les utilisateurs, et d'accéder à un tableau de bord analytique avec export de données.
+
+L'architecture technique repose sur \textbf{Firebase} (Authentication, Firestore, Storage) comme Backend-as-a-Service, garantissant la synchronisation en temps réel des données, la sécurité de l'authentification et le stockage des fichiers.
+
+Ce projet peut être amélioré dans le futur par :
+\begin{itemize}
+  \item L'intégration des notifications push natives via Firebase Cloud Messaging (FCM).
+  \item Le développement d'un module de prédiction des besoins sanguins par intelligence artificielle.
+  \item L'ajout du support de la langue arabe avec gestion RTL complète.
+  \item L'intégration d'une API SMS pour les alertes critiques.
+  \item Le déploiement sur les stores Google Play et Apple App Store.
+  \item La mise en place d'un système de rendez-vous pour les centres de collecte.
+\end{itemize}
+
+% ════════════════════════════════════════════════
+% RÉSUMÉ
+% ════════════════════════════════════════════════
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+\textbf{Résumé :} BloodLink est une application mobile et web dédiée à la gestion du don de sang en Algérie. Elle permet la mise en relation en temps réel entre les demandeurs de sang et les donneurs volontaires grâce à des technologies modernes (React Native, React.js, Firebase, Gemini AI). L'application intègre des fonctionnalités innovantes : alertes SOS, messagerie instantanée, QR Code de validation, géolocalisation des centres, gamification et assistant IA. Le portail web offre aux administrateurs des outils de gestion, d'analyse et de planification logistique.
+
+\textbf{Mots-clés :} Don de sang, Application mobile, React Native, Firebase, Temps réel, QR Code, Gamification, Intelligence Artificielle, Algérie.
+
+\vspace{1cm}
+
+\textbf{Abstract:} BloodLink is a mobile and web application dedicated to blood donation management in Algeria. It enables real-time connection between blood requesters and voluntary donors using modern technologies (React Native, React.js, Firebase, Gemini AI). The application integrates innovative features: SOS alerts, instant messaging, QR Code validation, center geolocation, gamification and AI assistant. The web portal provides administrators with management, analytics and logistics planning tools.
+
+\textbf{Keywords:} Blood donation, Mobile application, React Native, Firebase, Real-time, QR Code, Gamification, Artificial Intelligence, Algeria.
+
+% ════════════════════════════════════════════════
+% RÉFÉRENCES BIBLIOGRAPHIQUES
+% ════════════════════════════════════════════════
+\chapter*{Références Bibliographiques}
+\addcontentsline{toc}{chapter}{Références Bibliographiques}
+
+\begin{enumerate}[label={[\arabic*]}]
+  \item React Native Documentation, Meta Platforms, Inc. \url{https://reactnative.dev/docs/getting-started}, consulté en 2026.
+  \item Firebase Documentation, Google LLC. \url{https://firebase.google.com/docs}, consulté en 2026.
+  \item Expo Documentation. \url{https://docs.expo.dev/}, consulté en 2026.
+  \item React.js Documentation, Meta Platforms, Inc. \url{https://react.dev/}, consulté en 2026.
+  \item Google Gemini AI API Documentation. \url{https://ai.google.dev/docs}, consulté en 2026.
+  \item Agence Nationale du Sang (ANS), Ministère de la Santé, Algérie. \url{https://www.ans.dz/}, consulté en 2026.
+  \item Organisation Mondiale de la Santé (OMS), « Sécurité transfusionnelle et approvisionnement en sang ». \url{https://www.who.int/fr/news-room/fact-sheets/detail/blood-safety-and-availability}, consulté en 2026.
+  \item Loi n°18-07 du 10 juin 2018 relative à la protection des personnes physiques dans le traitement des données à caractère personnel, Journal Officiel de la République Algérienne.
+  \item TypeScript Documentation, Microsoft. \url{https://www.typescriptlang.org/docs/}, consulté en 2026.
+  \item Leaflet.js Documentation. \url{https://leafletjs.com/reference.html}, consulté en 2026.
+  \item Tailwind CSS Documentation. \url{https://tailwindcss.com/docs}, consulté en 2026.
+  \item i18next -- Internationalization Framework. \url{https://www.i18next.com/}, consulté en 2026.
+\end{enumerate}
+
+\end{document}

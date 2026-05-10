@@ -1,0 +1,495 @@
+\chapter{Conception et Réalisation}
+
+\section{Introduction}
+Ce chapitre présente la conception architecturale et la réalisation technique de BloodLink. Nous détaillerons l'architecture logicielle, la modélisation des données, les choix technologiques, les diagrammes UML et les interfaces réalisées.
+
+% ─────────────────────────────────────────────────────────────
+\section{Architecture logicielle}
+
+\subsection{Vue d'ensemble}
+BloodLink adopte une architecture \textbf{client-serveur sans backend personnalisé}, s'appuyant sur Firebase comme BaaS (\textit{Backend-as-a-Service}). Cette architecture se décompose en trois couches :
+
+\begin{itemize}
+  \item \textbf{Couche Présentation :} Application mobile React Native (Expo) + Portail web React.js.
+  \item \textbf{Couche Service :} Modules de services (\texttt{authService}, \texttt{requestService}, \texttt{donationService}, \texttt{centerService}, \texttt{geminiService}).
+  \item \textbf{Couche Données :} Firebase Firestore (NoSQL temps réel), Firebase Auth et Firebase Storage.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.5cm, thick]
+  % Mobile
+  \node[draw, rounded corners, fill=bloodred!15, minimum width=5cm, minimum height=1.2cm, font=\bfseries\small, text=navyblue] (mobile) at (0,0) {Application Mobile\\React Native / Expo};
+  % Web
+  \node[draw, rounded corners, fill=navyblue!15, minimum width=5cm, minimum height=1.2cm, font=\bfseries\small, text=navyblue, right of=mobile, node distance=7cm] (web) {Portail Web\\React.js + TailwindCSS};
+  % Firebase
+  \node[draw, rounded corners, fill=codegreen!15, minimum width=12cm, minimum height=1.2cm, font=\bfseries\small, text=navyblue, below of=mobile, node distance=3cm, xshift=3.5cm] (firebase) {Firebase BaaS — Firestore | Authentication | Storage};
+  % Arrows
+  \draw[->, very thick, bloodred] (mobile) -- ++(0,-1.4);
+  \draw[->, very thick, navyblue] (web) -- ++(0,-1.4);
+\end{tikzpicture}
+\caption{Architecture générale de BloodLink}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Structure du projet mobile (BloodLinkMobile)}
+L'application mobile est organisée selon l'architecture suivante :
+
+\begin{lstlisting}[language=bash, caption=Structure de BloodLinkMobile]
+BloodLinkMobile/
+├── App.tsx                 # Point d'entrée, routeur principal
+├── src/
+│   ├── api/
+│   │   ├── firebaseConfig.ts   # Initialisation Firebase
+│   │   ├── authService.js      # Auth (register, login, logout)
+│   │   └── geminiService.ts    # Assistant IA Gemini
+│   ├── context/
+│   │   ├── ThemeContext.tsx     # Gestion Light/Dark mode
+│   │   └── NotificationContext.tsx # Notifications in-app
+│   ├── screens/
+│   │   ├── HomeScreen.tsx       # Accueil + Carte + QR Scanner
+│   │   ├── DonorAlertsScreen.tsx # Alertes + Mes dons
+│   │   ├── SearchDonorsScreen.tsx # Recherche donneurs
+│   │   ├── ChatScreen.tsx       # Messagerie temps réel
+│   │   ├── ProfileScreen.tsx    # Profil + Badges + Paramètres
+│   │   ├── FAQScreen.tsx        # FAQ + Assistant IA
+│   │   └── ...
+│   └── i18n/
+│       ├── fr.json              # Traductions françaises
+│       └── en.json              # Traductions anglaises
+\end{lstlisting}
+
+\subsection{Structure du portail web (bloodlink-web)}
+
+\begin{lstlisting}[language=bash, caption=Structure de bloodlink-web]
+bloodlink-web/
+├── src/
+│   ├── pages/
+│   │   ├── Dashboard.jsx         # Tableau de bord analytique
+│   │   ├── requestsManagement.jsx # Gestion des demandes
+│   │   ├── DonationsHistory.jsx  # Historique et validation QR
+│   │   ├── CentersManagement.jsx # Gestion des centres
+│   │   └── TrucksManagement.jsx  # Planning camions
+│   ├── api/
+│   │   ├── requestService.js     # CRUD bloodRequests
+│   │   ├── donationService.js    # Validation dons
+│   │   └── centerService.js      # CRUD centres
+│   └── firebaseConfig.js         # Initialisation Firebase web
+\end{lstlisting}
+
+% ─────────────────────────────────────────────────────────────
+\section{Modélisation des données}
+
+\subsection{Modèle NoSQL Firestore}
+BloodLink utilise Firebase Firestore avec les collections suivantes :
+
+\begin{table}[H]
+\centering
+\caption{Collections Firestore de BloodLink}
+\label{tab:collections}
+\begin{tabular}{|p{3cm}|p{10.5cm}|}
+\hline
+\textbf{Collection} & \textbf{Champs principaux} \\
+\hline
+\texttt{users} & uid, fullName, email, phone, bloodType, role, photoURL, score, donationCount, livesSaved, createdAt \\
+\hline
+\texttt{bloodRequests} & title, patientName, patientInfo, hospital, bloodTypes[], requiredPeople, acceptedCount, urgency, status (PENDING/COMPLETED), type (HOSPITAL\_SOS/CITIZEN\_SOS), requesterId, notes, createdAt \\
+\hline
+\texttt{bloodRequests/\{id\}/acceptances} & donorId, donorName, bloodType, phone, email, patientName, requestTitle, status (En attente/Validé), acceptedAt \\
+\hline
+\texttt{chats} & createdAt, participants[], requestId \\
+\hline
+\texttt{chats/\{id\}/messages} & text, senderId, senderName, createdAt \\
+\hline
+\texttt{centers} & name, address, latitude, longitude, phone, hours, createdAt \\
+\hline
+\texttt{trucks} & name, location, latitude, longitude, schedule\{\}, isActive, createdAt \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Modèle Logique des Données (MLD) -- Équivalent SQL}
+Le fichier \texttt{bloodlink\_database\_schema.sql} définit l'équivalent relationnel du modèle Firestore :
+
+\begin{lstlisting}[language=SQL, caption=Schéma SQL principal de BloodLink]
+-- Table des utilisateurs
+CREATE TABLE users (
+    uid           VARCHAR(128) PRIMARY KEY,
+    full_name     VARCHAR(100) NOT NULL,
+    email         VARCHAR(150) NOT NULL UNIQUE,
+    phone         VARCHAR(20),
+    blood_type    ENUM('A+','A-','B+','B-','O+','O-','AB+','AB-') NOT NULL,
+    role          ENUM('donor','admin','center','SUPERADMIN') DEFAULT 'donor',
+    photo_url     TEXT,
+    score         INT DEFAULT 0,
+    donation_count INT DEFAULT 0,
+    lives_saved   INT DEFAULT 0,
+    created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Table des demandes de sang
+CREATE TABLE blood_requests (
+    id              VARCHAR(128) PRIMARY KEY,
+    title           VARCHAR(200) NOT NULL,
+    patient_name    VARCHAR(100),
+    hospital        VARCHAR(200),
+    required_people VARCHAR(20) DEFAULT '1',
+    accepted_count  INT DEFAULT 0,
+    urgency         ENUM('URGENT','MODERATE','NORMAL') DEFAULT 'URGENT',
+    status          ENUM('PENDING','COMPLETED') DEFAULT 'PENDING',
+    type            ENUM('HOSPITAL_SOS','CITIZEN_SOS') DEFAULT 'HOSPITAL_SOS',
+    requester_id    VARCHAR(128),
+    notes           TEXT,
+    created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (requester_id) REFERENCES users(uid)
+);
+
+-- Table des acceptances (dons)
+CREATE TABLE acceptances (
+    id              VARCHAR(128) PRIMARY KEY,
+    request_id      VARCHAR(128) NOT NULL,
+    donor_id        VARCHAR(128) NOT NULL,
+    status          ENUM('En attente','Valide') DEFAULT 'En attente',
+    accepted_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (request_id) REFERENCES blood_requests(id),
+    FOREIGN KEY (donor_id) REFERENCES users(uid)
+);
+\end{lstlisting}
+
+% ─────────────────────────────────────────────────────────────
+\section{Diagramme de classes}
+
+La figure \ref{fig:class_diag} présente le diagramme de classes simplifié de BloodLink.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[thick, node distance=3cm]
+  % User class
+  \node[draw, fill=navyblue!10, minimum width=4.5cm] (user) at (0,0) {
+    \begin{tabular}{l}
+      \textbf{\texttt{User}} \\ \hline
+      uid : String \\
+      fullName : String \\
+      bloodType : String \\
+      role : String \\
+      score : Int \\
+      donationCount : Int \\ \hline
+      register() \\
+      login() \\
+      logout() \\
+      uploadPhoto()
+    \end{tabular}
+  };
+
+  % BloodRequest class
+  \node[draw, fill=bloodred!10, minimum width=4.5cm, right of=user, node distance=6.5cm] (req) {
+    \begin{tabular}{l}
+      \textbf{\texttt{BloodRequest}} \\ \hline
+      id : String \\
+      title : String \\
+      bloodTypes : Array \\
+      urgency : String \\
+      status : String \\
+      acceptedCount : Int \\ \hline
+      create() \\
+      close() \\
+      delete()
+    \end{tabular}
+  };
+
+  % Acceptance class
+  \node[draw, fill=codegreen!10, minimum width=4.5cm, below of=req, node distance=4cm] (acc) {
+    \begin{tabular}{l}
+      \textbf{\texttt{Acceptance}} \\ \hline
+      id : String \\
+      donorId : String \\
+      requestId : String \\
+      status : String \\ \hline
+      validate() \\
+      generateQR()
+    \end{tabular}
+  };
+
+  % Message class
+  \node[draw, fill=navyblue!10, minimum width=4.5cm, below of=user, node distance=4cm] (msg) {
+    \begin{tabular}{l}
+      \textbf{\texttt{Message}} \\ \hline
+      id : String \\
+      text : String \\
+      senderId : String \\
+      createdAt : Timestamp \\ \hline
+      send()
+    \end{tabular}
+  };
+
+  % Relations
+  \draw[->] (user) -- node[above, font=\small]{1..*} (req);
+  \draw[->] (req) -- node[right, font=\small]{0..*} (acc);
+  \draw[->] (user) -- node[left, font=\small]{sends} (msg);
+\end{tikzpicture}
+\caption{Diagramme de classes simplifié de BloodLink}
+\label{fig:class_diag}
+\end{figure}
+
+% ─────────────────────────────────────────────────────────────
+\section{Choix technologiques}
+
+\subsection{Technologies utilisées}
+\begin{table}[H]
+\centering
+\caption{Technologies et bibliothèques utilisées}
+\label{tab:tech}
+\begin{tabular}{|p{3.5cm}|p{3.5cm}|p{6.5cm}|}
+\hline
+\textbf{Technologie} & \textbf{Version} & \textbf{Rôle} \\
+\hline
+React Native & 0.81.5 & Développement mobile multiplateforme \\
+\hline
+Expo & SDK 52 & Outils de build, accès aux capteurs natifs \\
+\hline
+TypeScript & 5.x & Typage statique, maintenabilité \\
+\hline
+React.js & 19.x & Portail web d'administration \\
+\hline
+Firebase Firestore & v9 (modular) & Base de données temps réel NoSQL \\
+\hline
+Firebase Auth & v9 & Authentification sécurisée \\
+\hline
+Firebase Storage & v9 & Stockage photos de profil \\
+\hline
+Gemini AI API & 2.0 Flash & Assistant intelligent sur le don de sang \\
+\hline
+react-native-maps & Latest & Cartographie et géolocalisation \\
+\hline
+react-native-qrcode-svg & Latest & Génération de QR Codes \\
+\hline
+expo-barcode-scanner & Latest & Lecture de QR Codes \\
+\hline
+i18next & Latest & Internationalisation (fr/en) \\
+\hline
+AsyncStorage & Latest & Persistance locale (thème, langue) \\
+\hline
+lucide-react-native & Latest & Bibliothèque d'icônes \\
+\hline
+TailwindCSS & 3.x & Styles du portail web \\
+\hline
+Recharts & Latest & Graphiques du tableau de bord \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Justification des choix}
+\begin{itemize}
+  \item \textbf{React Native / Expo :} Permet de cibler Android et iOS avec un seul code source, réduisant significativement le temps et les coûts de développement.
+  \item \textbf{Firebase :} Sa synchronisation en temps réel via \texttt{onSnapshot} est idéale pour les alertes urgentes. Le BaaS élimine le besoin de développer un backend serveur personnalisé.
+  \item \textbf{TypeScript :} Renforce la qualité du code par la détection des erreurs à la compilation et améliore la lisibilité grâce aux interfaces typées.
+  \item \textbf{Gemini AI :} L'API Google Gemini 2.0 Flash offre des réponses contextuelles et précises sur le don de sang, en français.
+\end{itemize}
+
+% ─────────────────────────────────────────────────────────────
+\section{Diagramme de séquence}
+
+\subsection{Séquence : Accepter et valider un don}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[thick, node distance=3.5cm]
+  % Lifelines
+  \node[draw, fill=bloodred!20, minimum width=2.5cm, font=\small\bfseries] (donor) at (0,0) {Donneur};
+  \node[draw, fill=bloodred!10, minimum width=2.5cm, font=\small\bfseries] (app) at (4,0) {App Mobile};
+  \node[draw, fill=navyblue!10, minimum width=2.5cm, font=\small\bfseries] (fb) at (8,0) {Firebase};
+  \node[draw, fill=navyblue!20, minimum width=2.5cm, font=\small\bfseries] (admin) at (12,0) {Admin Web};
+
+  % Lifeline lines
+  \draw[dashed] (0,-0.5) -- (0,-10);
+  \draw[dashed] (4,-0.5) -- (4,-10);
+  \draw[dashed] (8,-0.5) -- (8,-10);
+  \draw[dashed] (12,-0.5) -- (12,-10);
+
+  % Messages
+  \draw[->] (0,-1.2) -- (4,-1.2) node[midway, above, font=\tiny] {Accepter don};
+  \draw[->] (4,-1.8) -- (8,-1.8) node[midway, above, font=\tiny] {setDoc(acceptances)};
+  \draw[->] (4,-2.4) -- (8,-2.4) node[midway, above, font=\tiny] {updateDoc(acceptedCount++)};
+  \draw[<-] (4,-3) -- (8,-3) node[midway, above, font=\tiny] {Confirmation};
+  \draw[<-] (0,-3.6) -- (4,-3.6) node[midway, above, font=\tiny] {Afficher QR Code};
+
+  \draw[->] (0,-4.8) -- (4,-4.8) node[midway, above, font=\tiny] {Ouvrir QR Code};
+  \draw[->] (12,-5.4) -- (8,-5.4) node[midway, above, font=\tiny] {Scanner QR};
+  \draw[->] (8,-6) -- (8,-6) node[right, font=\tiny] {Décoder \{requestId, donorId\}};
+  \draw[->] (12,-6.6) -- (8,-6.6) node[midway, above, font=\tiny] {updateDoc(status=Validé)};
+  \draw[->] (12,-7.2) -- (8,-7.2) node[midway, above, font=\tiny] {updateDoc(score++)};
+  \draw[<-] (12,-7.8) -- (8,-7.8) node[midway, above, font=\tiny] {Succès};
+  \draw[<-] (0,-8.4) -- (4,-8.4) node[midway, above, font=\tiny] {Badge débloqué};
+\end{tikzpicture}
+\caption{Diagramme de séquence -- Acceptation et validation d'un don}
+\label{fig:seq}
+\end{figure}
+
+% ─────────────────────────────────────────────────────────────
+\section{Réalisation et interfaces}
+
+\subsection{Application mobile -- Écrans principaux}
+
+\subsubsection{Système de navigation}
+La navigation de l'application repose sur un routeur d'état centralisé dans \texttt{App.tsx}. En fonction du statut d'authentification (\texttt{onAuthStateChanged}) et du contexte de l'utilisateur, l'écran approprié est affiché dynamiquement :
+
+\begin{lstlisting}[language=JavaScript, caption=Extrait du routeur dans App.tsx]
+const renderScreen = () => {
+  if (!user) {
+    if (currentScreen === 'onboarding') return <OnboardingScreen />;
+    if (currentScreen === 'login') return <LoginScreen />;
+    if (currentScreen === 'register') return <RegisterScreen />;
+  }
+  if (currentScreen === 'chat') return <ChatScreen chatId={...} />;
+  if (currentScreen === 'status') return <RequestStatusScreen />;
+  return (
+    <BottomTabNavigator
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+    />
+  );
+};
+\end{lstlisting}
+
+\subsubsection{Écran d'accueil (HomeScreen)}
+L'écran d'accueil est le hub central de l'application. Il comprend :
+\begin{itemize}
+  \item Une carte interactive (\texttt{react-native-maps}) affichant la position de l'utilisateur, les centres de don et les camions de collecte mobile sous forme de marqueurs personnalisés.
+  \item Un scanner QR Code intégré pour la validation des dons.
+  \item Des cartes de statistiques (demandes actives, donneurs disponibles).
+  \item Une liste des demandes urgentes récentes avec leur progression.
+\end{itemize}
+
+\subsubsection{Centre d'Alertes (DonorAlertsScreen)}
+Cet écran est organisé en trois onglets :
+\begin{itemize}
+  \item \textbf{Exploration :} Liste les demandes disponibles, filtrées par type (Hôpital / Citoyen), avec barre de progression et bouton « Accepter le don ».
+  \item \textbf{Mes Dons :} Affiche les demandes que le donneur a acceptées, avec options de contact (Chat, WhatsApp) et bouton QR Code.
+  \item \textbf{Mes SOS :} Liste les demandes créées par l'utilisateur avec leur statut d'avancement en temps réel.
+\end{itemize}
+
+\subsubsection{Profil et Gamification (ProfileScreen)}
+L'écran de profil offre :
+\begin{itemize}
+  \item Un en-tête avec photo de profil modifiable (galerie/caméra), nom et badge de niveau actuel.
+  \item Des statistiques (dons effectués, vies sauvées, score).
+  \item Un carrousel horizontal de \textbf{10 badges} (de « Premier Pas » à « Immortalité »), débloqués progressivement selon le nombre de dons.
+  \item Les paramètres : changement de mot de passe (avec ré-authentification Firebase), thème clair/sombre, langue (Fr/En), notifications.
+  \item Les mentions légales et politique de confidentialité (Loi 18-07).
+\end{itemize}
+
+\subsubsection{Recherche de Donneurs (SearchDonorsScreen)}
+Cet écran permet de :
+\begin{itemize}
+  \item Rechercher des donneurs par nom, email ou groupe sanguin.
+  \item Filtrer par groupe sanguin (A+, A-, B+, B-, AB+, AB-, O+, O-).
+  \item Trier par nom ou par nombre de dons.
+  \item Contacter directement un donneur par appel téléphonique, WhatsApp ou messagerie in-app.
+\end{itemize}
+
+\subsection{Portail web -- Interfaces principales}
+
+\subsubsection{Tableau de bord analytique (Dashboard)}
+Le tableau de bord offre une vue complète des indicateurs clés :
+\begin{itemize}
+  \item \textbf{KPIs :} Nombre total de dons validés, volume (litres de sang), donneurs actifs, vies impactées.
+  \item \textbf{Graphique circulaire :} Répartition des dons par groupe sanguin.
+  \item \textbf{Graphique temporel :} Évolution mensuelle des dons.
+  \item \textbf{Export CSV :} Export des données analytiques.
+\end{itemize}
+
+Les statistiques sont calculées en temps réel via un \texttt{useMemo} sur les données Firestore :
+
+\begin{lstlisting}[language=JavaScript, caption=Calcul des KPIs dans Dashboard.jsx]
+const stats = useMemo(() => {
+  const validated = donations.filter(d => d.status === 'Valide');
+  return {
+    totalDonations: validated.length,
+    volume: (validated.length * 0.45).toFixed(1), // 450ml par don
+    activeDonors: new Set(validated.map(d => d.donorId)).size,
+    livesSaved: Math.floor(validated.length * 3),
+  };
+}, [donations]);
+\end{lstlisting}
+
+\subsubsection{Gestion des demandes (RequestsManagement)}
+Cette page permet aux administrateurs de :
+\begin{itemize}
+  \item Visualiser les demandes HOSPITAL\_SOS et CITIZEN\_SOS dans deux onglets distincts.
+  \item Filtrer par titre, patient ou localisation via une barre de recherche.
+  \item Créer de nouvelles demandes hospitalières via un formulaire modal complet.
+  \item Clôturer ou supprimer des demandes existantes.
+\end{itemize}
+
+\subsubsection{Validation des dons (DonationsHistory)}
+Cette page permet la validation manuelle et par QR Code :
+\begin{itemize}
+  \item Affichage de toutes les acceptances avec leur statut.
+  \item Scan QR via la caméra du navigateur pour décoder \texttt{\{requestId, donorId\}}.
+  \item Mise à jour du statut à « Validé » et incrémentation du score donneur.
+  \item Filtres par statut et par groupe sanguin.
+\end{itemize}
+
+% ─────────────────────────────────────────────────────────────
+\section{Fonctionnalités transversales}
+
+\subsection{Thème dynamique (Light / Dark Mode)}
+Le système de thème est géré par \texttt{ThemeContext} utilisant React Context et \texttt{AsyncStorage} pour la persistance. Tous les composants accèdent au thème via le hook \texttt{useTheme()} :
+
+\begin{lstlisting}[language=JavaScript, caption=Utilisation du ThemeContext]
+const { theme, isDarkMode, toggleTheme } = useTheme();
+// Utilisation :
+<View style={{ backgroundColor: theme.background }}>
+  <Text style={{ color: theme.secondary }}>...</Text>
+</View>
+\end{lstlisting}
+
+Le thème expose les tokens : \texttt{primary} (\#E63946), \texttt{secondary} (\#1D3557), \texttt{background}, \texttt{card}, \texttt{text}, \texttt{muted}, \texttt{border}, \texttt{input}, \texttt{danger}.
+
+\subsection{Internationalisation (i18n)}
+L'application supporte le français et l'anglais via \texttt{i18next} et \texttt{react-i18next}. La langue est détectée automatiquement depuis le système et peut être modifiée dans le profil. Les traductions sont stockées dans \texttt{src/i18n/fr.json} et \texttt{src/i18n/en.json}.
+
+\subsection{Assistant IA Gemini}
+Le service \texttt{geminiService.ts} intègre l'API Google Gemini 2.0 Flash. L'assistant répond uniquement aux questions relatives au don de sang en Algérie (éligibilité, processus, groupes sanguins compatibles). Les réponses sont générées de manière concise, bienveillante et informative.
+
+\subsection{Notifications in-app}
+Le \texttt{NotificationContext} gère un système de notifications internes (bannières animées) sans dépendance aux notifications push natives, garantissant la compatibilité totale avec Expo Go.
+
+% ─────────────────────────────────────────────────────────────
+\section{Tests et validation}
+
+\subsection{Tests fonctionnels réalisés}
+\begin{table}[H]
+\centering
+\caption{Résultats des tests fonctionnels}
+\label{tab:tests}
+\begin{tabular}{|p{5cm}|p{3cm}|p{5.5cm}|}
+\hline
+\textbf{Scénario testé} & \textbf{Résultat} & \textbf{Observations} \\
+\hline
+Inscription + connexion Firebase & \textcolor{codegreen}{\textbf{Réussi}} & Token persisté via onAuthStateChanged \\
+\hline
+Création et diffusion SOS & \textcolor{codegreen}{\textbf{Réussi}} & Visible en temps réel sur tous les appareils \\
+\hline
+Acceptation d'un don & \textcolor{codegreen}{\textbf{Réussi}} & Limite de donneurs respectée \\
+\hline
+Génération QR + validation & \textcolor{codegreen}{\textbf{Réussi}} & Score donneur incrémenté correctement \\
+\hline
+Messagerie temps réel & \textcolor{codegreen}{\textbf{Réussi}} & Latence $<$ 1 seconde via onSnapshot \\
+\hline
+Upload photo de profil & \textcolor{codegreen}{\textbf{Réussi}} & Correction blob via Uint8Array \\
+\hline
+Changement de mot de passe & \textcolor{codegreen}{\textbf{Réussi}} & Ré-authentification requise \\
+\hline
+Mode sombre / clair & \textcolor{codegreen}{\textbf{Réussi}} & Persisté dans AsyncStorage \\
+\hline
+Basculement Fr / En & \textcolor{codegreen}{\textbf{Réussi}} & Persisté dans AsyncStorage \\
+\hline
+Export CSV (Dashboard) & \textcolor{codegreen}{\textbf{Réussi}} & Données Firestore exportées correctement \\
+\hline
+\end{tabular}
+\end{table}
+
+% ─────────────────────────────────────────────────────────────
+\section{Conclusion}
+Ce chapitre a présenté l'architecture logicielle de BloodLink, la modélisation des données (Firestore + SQL), les choix technologiques justifiés, les diagrammes UML et la réalisation des interfaces. L'application offre un ensemble cohérent et complet de fonctionnalités répondant aux besoins identifiés au chapitre 2. Les tests fonctionnels réalisés valident le bon fonctionnement de l'ensemble des modules développés.

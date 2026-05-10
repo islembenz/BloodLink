@@ -1,0 +1,114 @@
+\chapter{Généralités sur le contexte de travail et méthodologie de développement}
+
+\section{Introduction}
+Ce chapitre présente le cadre général du projet BloodLink. Nous commençons par définir le domaine d'application, puis nous effectuons une étude critique des solutions existantes avant de présenter notre problématique, la solution proposée et la méthodologie de développement adoptée.
+
+\section{Présentation du domaine du projet}
+Le don de sang est un acte médical consistant à prélever du sang chez un donneur volontaire pour le transfuser à un patient qui en a besoin. Ce processus est essentiel dans de nombreuses situations cliniques : interventions chirurgicales, accidents, maladies hématologiques, cancers et accouchements compliqués.
+
+\subsection{Le don de sang en Algérie}
+En Algérie, le don de sang est régi par l'Agence Nationale du Sang (ANS), créée par le décret exécutif n°95-108. L'ANS est responsable de la collecte, du traitement, de la conservation et de la distribution des produits sanguins sur l'ensemble du territoire national. Malgré les efforts déployés, l'Algérie fait face à une pénurie chronique de sang, avec un besoin estimé à plus d'un million de poches par an.
+
+\subsection{Définitions clés}
+\begin{itemize}
+  \item \textbf{Donneur de sang :} Personne volontaire, en bonne santé, âgée de 18 à 65 ans, qui donne son sang de manière bénévole et gratuite.
+  \item \textbf{Groupe sanguin :} Classification du sang selon les antigènes présents à la surface des globules rouges. Le système ABO distingue quatre groupes principaux : A, B, AB et O, chacun pouvant être positif (+) ou négatif (-) selon le facteur Rhésus.
+  \item \textbf{Demande de sang urgente (SOS) :} Appel lancé par un citoyen ou un établissement de santé pour trouver rapidement des donneurs compatibles.
+  \item \textbf{Centre de collecte :} Établissement fixe ou mobile (camion) habilité à effectuer des prélèvements sanguins.
+  \item \textbf{Backend-as-a-Service (BaaS) :} Service cloud fournissant une infrastructure serveur complète (base de données, authentification, stockage) sans gestion d'infrastructure physique.
+\end{itemize}
+
+\section{Étude critique des applications existantes}
+Avant de concevoir BloodLink, nous avons analysé les solutions numériques existantes dans le domaine du don de sang. Le tableau \ref{tab:comparatif} présente une comparaison critique de ces applications.
+
+\begin{table}[H]
+\centering
+\caption{Étude comparative des applications existantes}
+\label{tab:comparatif}
+\small
+\begin{tabular}{|p{2.5cm}|p{3cm}|p{3cm}|p{5cm}|}
+\hline
+\textbf{Application} & \textbf{Points forts} & \textbf{Points faibles} & \textbf{Fonctionnalités manquantes} \\
+\hline
+Blood Bank (Inde) & Grande base d'utilisateurs, recherche par localisation & Interface datée, pas de chat & Pas de QR, pas de gamification, pas d'IA \\
+\hline
+Hayat (Turquie) & Notification push, communauté active & Non disponible en Algérie & Pas de portail admin web, pas d'IA \\
+\hline
+Don du Sang (CRF, France) & Design soigné, rendez-vous en ligne & Limité à la France, pas de SOS citoyen & Pas de chat temps réel, pas de QR \\
+\hline
+LifeStream & Recherche par groupe, géolocalisation & Interface basique, pas de temps réel & Pas de gamification, pas de multilangue \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Constats :} Les solutions existantes présentent des lacunes significatives :
+\begin{itemize}
+  \item Aucune n'est spécifiquement adaptée au contexte algérien.
+  \item L'absence de système de validation de don par QR Code.
+  \item Le manque d'intégration d'intelligence artificielle pour l'assistance.
+  \item L'absence de gamification pour motiver les donneurs.
+  \item Le manque de portail web d'administration pour les centres de santé.
+\end{itemize}
+
+\section{Problématique et solution proposée}
+
+\subsection{Problématique}
+Comment concevoir une solution numérique complète, adaptée au contexte algérien, qui permette de :
+\begin{enumerate}
+  \item Mettre en relation en temps réel les demandeurs de sang et les donneurs volontaires ?
+  \item Gérer efficacement les demandes urgentes provenant des citoyens et des hôpitaux ?
+  \item Valider de manière sécurisée les dons effectués ?
+  \item Motiver et fidéliser les donneurs par un système de récompenses ?
+  \item Offrir aux professionnels de santé un outil de gestion et de suivi adapté ?
+\end{enumerate}
+
+\subsection{Solution proposée : BloodLink}
+BloodLink est une plateforme numérique composée de deux volets complémentaires :
+
+\begin{enumerate}
+  \item \textbf{Application mobile (BloodLinkMobile)} : Développée avec React Native et Expo, elle s'adresse aux donneurs et citoyens. Elle permet de créer des demandes de sang, explorer et accepter des alertes, communiquer via messagerie en temps réel, valider les dons par QR Code, géolocaliser les centres de collecte, et bénéficier d'un assistant IA.
+
+  \item \textbf{Portail web (bloodlink-web)} : Développé avec React.js, il s'adresse aux administrateurs et centres de santé. Il permet de gérer les demandes, valider les dons par scan QR, planifier les camions de collecte, gérer les centres et utilisateurs, et consulter des tableaux de bord analytiques.
+\end{enumerate}
+
+\section{Méthodologie de développement}
+
+\subsection{Choix de la démarche}
+Pour le développement de BloodLink, nous avons opté pour le \textbf{Processus Unifié (UP -- Unified Process)} combiné avec une approche \textbf{itérative et incrémentale}. Ce choix se justifie par :
+\begin{itemize}
+  \item La nature évolutive des besoins du projet.
+  \item La nécessité de livrer des versions intermédiaires fonctionnelles.
+  \item L'intégration continue des retours utilisateurs.
+  \item La gestion efficace des risques techniques (Firebase, React Native).
+\end{itemize}
+
+\subsection{Phases du Processus Unifié}
+Le développement de BloodLink a suivi les quatre phases du UP :
+
+\begin{enumerate}
+  \item \textbf{Inception (Lancement) :} Définition de la vision du projet, identification des acteurs principaux, étude de faisabilité et analyse des risques.
+
+  \item \textbf{Élaboration :} Analyse détaillée des besoins fonctionnels et non fonctionnels, conception de l'architecture logicielle, modélisation UML (cas d'utilisation, diagrammes de séquence, diagramme de classes).
+
+  \item \textbf{Construction :} Développement itératif des fonctionnalités, intégration de Firebase, tests unitaires et tests d'intégration.
+
+  \item \textbf{Transition :} Tests finaux, déploiement, documentation et formation.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=2.5cm, auto, thick]
+  \node[draw, rounded corners, fill=bloodred!10, minimum width=3cm, minimum height=1cm, text=navyblue, font=\bfseries] (inc) {Inception};
+  \node[draw, rounded corners, fill=bloodred!15, minimum width=3cm, minimum height=1cm, text=navyblue, font=\bfseries, right of=inc, node distance=4cm] (elab) {Élaboration};
+  \node[draw, rounded corners, fill=bloodred!20, minimum width=3cm, minimum height=1cm, text=navyblue, font=\bfseries, right of=elab, node distance=4cm] (cons) {Construction};
+  \node[draw, rounded corners, fill=bloodred!25, minimum width=3cm, minimum height=1cm, text=navyblue, font=\bfseries, right of=cons, node distance=4cm] (trans) {Transition};
+  \draw[->, very thick, bloodred] (inc) -- (elab);
+  \draw[->, very thick, bloodred] (elab) -- (cons);
+  \draw[->, very thick, bloodred] (cons) -- (trans);
+\end{tikzpicture}
+\caption{Phases du Processus Unifié appliquées à BloodLink}
+\label{fig:up_phases}
+\end{figure}
+
+\section{Conclusion}
+Dans ce chapitre, nous avons présenté le contexte du don de sang en Algérie, effectué une étude critique des solutions existantes et exposé la problématique qui a motivé la création de BloodLink. Nous avons également décrit la méthodologie de développement adoptée (Processus Unifié) et ses phases. Le chapitre suivant sera consacré à l'analyse et la spécification des besoins.

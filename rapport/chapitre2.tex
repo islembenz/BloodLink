@@ -1,0 +1,306 @@
+\chapter{Analyse et Spécification des Besoins}
+
+\section{Introduction}
+Ce chapitre est consacré à l'analyse et à la spécification des besoins de l'application BloodLink. Nous identifierons les acteurs intervenant dans le système, listerons les besoins fonctionnels et non fonctionnels, décrirons les cas d'utilisation et les modéliserons par un diagramme global.
+
+% ─────────────────────────────────────────────────────────────
+\section{Identification des acteurs}
+
+BloodLink implique quatre acteurs principaux qui interagissent avec le système :
+
+\begin{table}[H]
+\centering
+\caption{Acteurs du système BloodLink}
+\label{tab:acteurs}
+\begin{tabular}{|p{3cm}|p{3.5cm}|p{7cm}|}
+\hline
+\textbf{Acteur} & \textbf{Plateforme} & \textbf{Rôle} \\
+\hline
+\textbf{Donneur / Citoyen} & Application mobile & Crée des demandes SOS, accepte des dons, interagit via messagerie, consulte la carte. \\
+\hline
+\textbf{Administrateur Système (SUPERADMIN)} & Portail web & Gère l'ensemble du système : utilisateurs, centres, demandes, camions. Accès total. \\
+\hline
+\textbf{Responsable de Centre (CENTER)} & Portail web & Gère ses demandes locales et la planification de ses camions de collecte. \\
+\hline
+\textbf{Firebase (Système))} & Back-end & Gère l'authentification, la persistance des données en temps réel et le stockage. \\
+\hline
+\end{tabular}
+\end{table}
+
+% ─────────────────────────────────────────────────────────────
+\section{Besoins fonctionnels}
+
+\subsection{Besoins fonctionnels -- Application mobile}
+
+\begin{enumerate}[label=\textbf{BF-M\arabic*.}]
+  \item \textbf{Authentification :} L'utilisateur doit pouvoir s'inscrire avec son nom, email, téléphone et groupe sanguin, se connecter et se déconnecter. La réinitialisation du mot de passe par email doit être disponible.
+  \item \textbf{Onboarding :} Affichage d'écrans d'introduction lors du premier lancement de l'application.
+  \item \textbf{Création de demande de sang (SOS) :} L'utilisateur peut créer une demande urgente en spécifiant le nom du patient, le titre, les groupes sanguins requis, le niveau d'urgence (URGENT / MODERATE / NORMAL), l'établissement hospitalier et le nombre de donneurs nécessaires (maximum 30).
+  \item \textbf{Exploration des alertes :} L'utilisateur peut consulter toutes les demandes de sang en attente, filtrées par type (hôpital ou citoyen).
+  \item \textbf{Acceptation d'un don :} Le donneur peut accepter une demande de sang compatible, ce qui incrémente le compteur d'acceptations.
+  \item \textbf{Messagerie en temps réel :} Les donneurs et demandeurs peuvent communiquer via un chat dédié à chaque mise en relation.
+  \item \textbf{Validation par QR Code :} Le donneur génère un QR Code, que le demandeur ou l'administrateur scanne pour valider le don. Le score du donneur est mis à jour automatiquement.
+  \item \textbf{Géolocalisation :} Affichage de la position de l'utilisateur et des centres de don / camions de collecte sur une carte interactive.
+  \item \textbf{Profil utilisateur :} Consultation et modification du profil (photo, mot de passe), visualisation des statistiques (nombre de dons, vies sauvées, score).
+  \item \textbf{Gamification :} Système de badges (10 niveaux) débloqués en fonction du nombre de dons effectués.
+  \item \textbf{Historique :} Consultation de l'historique des demandes créées et des dons effectués.
+  \item \textbf{Recherche de donneurs :} Filtrage des donneurs par groupe sanguin, nom ou email, avec options de tri et actions de contact (appel, WhatsApp, chat).
+  \item \textbf{Assistant IA (Gemini) :} Chatbot intégré répondant aux questions sur le don de sang en Algérie.
+  \item \textbf{FAQ :} Section de questions-réponses fréquentes sur le don de sang.
+  \item \textbf{Quiz d'éligibilité :} Questionnaire permettant à l'utilisateur de vérifier son éligibilité au don.
+  \item \textbf{Guide :} Section d'information sur le processus de don.
+  \item \textbf{Multilinguisme :} Support du français et de l'anglais avec détection automatique de la langue du système.
+  \item \textbf{Thème (Mode sombre/clair) :} Basculement entre le mode clair et sombre, persisté localement.
+  \item \textbf{Notifications in-app :} Affichage de bannières animées pour les alertes urgentes et les nouveaux messages.
+\end{enumerate}
+
+\subsection{Besoins fonctionnels -- Portail web d'administration}
+
+\begin{enumerate}[label=\textbf{BF-W\arabic*.}]
+  \item \textbf{Authentification administrateur :} Connexion sécurisée avec gestion des rôles (SUPERADMIN / CENTER).
+  \item \textbf{Gestion des demandes :} Visualisation, filtrage, création de nouvelles demandes HOSPITAL\_SOS, clôture et suppression des demandes.
+  \item \textbf{Historique des dons :} Consultation de toutes les acceptances avec filtres avancés, validation manuelle et scan QR.
+  \item \textbf{Gestion des centres :} Ajout, modification et suppression de centres de collecte avec géolocalisation (latitude/longitude).
+  \item \textbf{Planning des camions :} Gestion du planning hebdomadaire des camions de collecte mobile (nom, localisation, jours/horaires).
+  \item \textbf{Gestion des utilisateurs :} Consultation et modification des comptes utilisateurs (changement de rôle, suppression).
+  \item \textbf{Tableau de bord analytique :} Visualisation des KPIs (dons validés, volume, donneurs, vies impactées), répartition par groupe sanguin, tendances temporelles et analyse géographique.
+  \item \textbf{Export de données :} Export des analyses en format CSV.
+  \item \textbf{Profil administrateur :} Modification du profil et du mot de passe.
+\end{enumerate}
+
+% ─────────────────────────────────────────────────────────────
+\section{Besoins non fonctionnels}
+
+\begin{table}[H]
+\centering
+\caption{Besoins non fonctionnels de BloodLink}
+\label{tab:bnf}
+\begin{tabular}{|p{3cm}|p{10.5cm}|}
+\hline
+\textbf{Catégorie} & \textbf{Description} \\
+\hline
+\textbf{Performance} & Les données Firestore doivent être synchronisées en temps réel ($<$1 seconde). L'application mobile doit démarrer en moins de 3 secondes. \\
+\hline
+\textbf{Disponibilité} & Le service Firebase garantit une disponibilité de 99,9\%. L'application doit fonctionner en mode dégradé si la connexion est lente. \\
+\hline
+\textbf{Sécurité} & L'authentification est gérée par Firebase Auth. Les données personnelles sont protégées conformément à la Loi n°18-07. Les mots de passe sont hachés par Firebase. La ré-authentification est requise pour changer le mot de passe. \\
+\hline
+\textbf{Maintenabilité} & Code TypeScript structuré en modules (screens, api, context, hooks, i18n). Architecture séparant la logique métier de la présentation. \\
+\hline
+\textbf{Portabilité} & L'application mobile est compatible Android et iOS grâce à React Native / Expo. Le portail web est responsive et compatible avec les navigateurs modernes. \\
+\hline
+\textbf{Ergonomie} & Interface intuitive avec retour visuel immédiat, animations fluides, support du mode sombre/clair et multilinguisme. \\
+\hline
+\textbf{Extensibilité} & Architecture modulaire permettant l'ajout de nouvelles fonctionnalités (notifications push FCM, arabe/RTL) sans refactorisation majeure. \\
+\hline
+\end{tabular}
+\end{table}
+
+% ─────────────────────────────────────────────────────────────
+\section{Identification et description des cas d'utilisation}
+
+\subsection{Cas d'utilisation -- Application mobile}
+
+\subsubsection{CU-01 : S'authentifier}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{4cm}|p{9.5cm}|}
+\hline
+\textbf{Identifiant} & CU-01 \\
+\hline
+\textbf{Nom} & S'authentifier \\
+\hline
+\textbf{Acteur principal} & Donneur / Citoyen \\
+\hline
+\textbf{Précondition} & L'application est lancée. \\
+\hline
+\textbf{Scénario nominal} & 1. L'utilisateur saisit son email et mot de passe. \newline
+2. Le système vérifie les credentials via Firebase Auth. \newline
+3. En cas de succès, l'utilisateur est redirigé vers l'écran d'accueil. \newline
+4. Les données du profil sont chargées depuis Firestore. \\
+\hline
+\textbf{Scénario alternatif} & Si le compte n'existe pas : l'utilisateur peut s'inscrire. \newline
+Si le mot de passe est oublié : un email de réinitialisation est envoyé. \\
+\hline
+\textbf{Postcondition} & L'utilisateur est connecté et son token Firebase est persisté. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{CU-02 : Créer une demande SOS}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{4cm}|p{9.5cm}|}
+\hline
+\textbf{Identifiant} & CU-02 \\
+\hline
+\textbf{Nom} & Créer une demande de sang urgente \\
+\hline
+\textbf{Acteur principal} & Donneur / Citoyen \\
+\hline
+\textbf{Précondition} & L'utilisateur est connecté. \\
+\hline
+\textbf{Scénario nominal} & 1. L'utilisateur ouvre le formulaire de création. \newline
+2. Il saisit : nom du patient, titre, niveau d'urgence, groupes sanguins requis, établissement, nombre de donneurs (max 30). \newline
+3. Il appuie sur « Diffuser la demande ». \newline
+4. Le système crée le document dans la collection \texttt{bloodRequests} avec le statut \texttt{PENDING}. \newline
+5. L'utilisateur est redirigé vers l'écran de statut de la demande. \\
+\hline
+\textbf{Scénario alternatif} & Si des champs obligatoires sont manquants : un message d'erreur est affiché. \\
+\hline
+\textbf{Postcondition} & La demande est visible par tous les donneurs dans l'onglet Alertes. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{CU-03 : Accepter un don}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{4cm}|p{9.5cm}|}
+\hline
+\textbf{Identifiant} & CU-03 \\
+\hline
+\textbf{Nom} & Accepter un don de sang \\
+\hline
+\textbf{Acteur principal} & Donneur / Citoyen \\
+\hline
+\textbf{Précondition} & L'utilisateur est connecté. Une demande PENDING est disponible. \\
+\hline
+\textbf{Scénario nominal} & 1. Le donneur consulte la liste des alertes disponibles. \newline
+2. Il choisit une demande et appuie sur « Accepter le don ». \newline
+3. Le système vérifie que la limite de donneurs n'est pas atteinte. \newline
+4. Le système crée un document dans la sous-collection \texttt{acceptances}. \newline
+5. Le compteur \texttt{acceptedCount} est incrémenté. \newline
+6. Le donneur obtient accès à son QR Code de validation. \\
+\hline
+\textbf{Scénario alternatif} & Si la limite est atteinte : message « Demande complète ». \\
+\hline
+\textbf{Postcondition} & L'acceptation est enregistrée. Le donneur peut contacter le demandeur. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{CU-04 : Valider un don par QR Code}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{4cm}|p{9.5cm}|}
+\hline
+\textbf{Identifiant} & CU-04 \\
+\hline
+\textbf{Nom} & Valider un don par QR Code \\
+\hline
+\textbf{Acteurs} & Donneur (génère), Demandeur ou Admin (scanne) \\
+\hline
+\textbf{Précondition} & Le donneur a accepté un don. L'admin est connecté sur le portail web. \\
+\hline
+\textbf{Scénario nominal} & 1. Le donneur affiche son QR Code dans l'application. \newline
+2. L'administrateur scanne le QR Code via le portail web. \newline
+3. Le système décode \texttt{\{requestId, donorId\}} depuis le QR. \newline
+4. Le statut de l'acceptation passe à \texttt{Validé}. \newline
+5. Le score du donneur est incrémenté de +1. \newline
+6. Les compteurs \texttt{donationCount} et \texttt{livesSaved} sont mis à jour. \\
+\hline
+\textbf{Postcondition} & Le don est validé. Le score du donneur est mis à jour. Un badge peut être débloqué. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{CU-05 : Envoyer un message}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{4cm}|p{9.5cm}|}
+\hline
+\textbf{Identifiant} & CU-05 \\
+\hline
+\textbf{Nom} & Envoyer un message (Chat temps réel) \\
+\hline
+\textbf{Acteurs} & Donneur / Citoyen \\
+\hline
+\textbf{Précondition} & Une mise en relation est établie (acceptation effectuée). \\
+\hline
+\textbf{Scénario nominal} & 1. L'utilisateur ouvre le chat associé à la demande. \newline
+2. Il saisit son message (max 500 caractères). \newline
+3. Le message est sauvegardé dans \texttt{/chats/\{chatId\}/messages}. \newline
+4. L'autre participant reçoit le message en temps réel via \texttt{onSnapshot}. \\
+\hline
+\textbf{Postcondition} & Le message est visible par les deux participants. \\
+\hline
+\end{tabular}
+\end{table}
+
+% ─────────────────────────────────────────────────────────────
+\section{Diagramme de cas d'utilisation global}
+
+La figure \ref{fig:use_case} présente le diagramme de cas d'utilisation global de l'application BloodLink, modélisant les interactions entre les acteurs et les fonctionnalités principales du système.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.85, transform shape]
+  % System boundary mobile
+  \draw[thick, navyblue, rounded corners] (-1, -9) rectangle (7, 1.5);
+  \node[navyblue, font=\bfseries] at (3, 1.2) {Application Mobile};
+
+  % Actor Donneur
+  \node[draw, circle, minimum size=0.6cm, fill=bloodred!20] (actor) at (-3, -3) {};
+  \draw (-3, -2.7) -- (-3, -4.5);
+  \draw (-3.5, -3.3) -- (-2.5, -3.3);
+  \draw (-3.5, -4.5) -- (-3, -3.8) -- (-2.5, -4.5);
+  \node[font=\small\bfseries, text=navyblue] at (-3, -5) {Donneur/Citoyen};
+
+  % Use cases mobile
+  \node[draw, ellipse, fill=bloodred!10, font=\small] (uc1) at (3, 0.5) {S'authentifier};
+  \node[draw, ellipse, fill=bloodred!10, font=\small] (uc2) at (3, -1) {Créer demande SOS};
+  \node[draw, ellipse, fill=bloodred!10, font=\small] (uc3) at (3, -2.5) {Accepter un don};
+  \node[draw, ellipse, fill=bloodred!10, font=\small] (uc4) at (3, -4) {Valider par QR Code};
+  \node[draw, ellipse, fill=bloodred!10, font=\small] (uc5) at (3, -5.5) {Envoyer un message};
+  \node[draw, ellipse, fill=bloodred!10, font=\small] (uc6) at (3, -7) {Consulter la carte};
+  \node[draw, ellipse, fill=bloodred!10, font=\small] (uc7) at (3, -8.5) {Gérer profil \& badges};
+
+  % Connections
+  \draw (actor) -- (uc1);
+  \draw (actor) -- (uc2);
+  \draw (actor) -- (uc3);
+  \draw (actor) -- (uc4);
+  \draw (actor) -- (uc5);
+  \draw (actor) -- (uc6);
+  \draw (actor) -- (uc7);
+
+  % System boundary web
+  \draw[thick, navyblue, rounded corners] (8, -9) rectangle (15, 1.5);
+  \node[navyblue, font=\bfseries] at (11.5, 1.2) {Portail Web Admin};
+
+  % Actor Admin
+  \node[draw, circle, minimum size=0.6cm, fill=navyblue!20] (admin) at (17, -3) {};
+  \draw (17, -2.7) -- (17, -4.5);
+  \draw (16.5, -3.3) -- (17.5, -3.3);
+  \draw (16.5, -4.5) -- (17, -3.8) -- (17.5, -4.5);
+  \node[font=\small\bfseries, text=navyblue] at (17, -5) {Admin/Centre};
+
+  % Use cases web
+  \node[draw, ellipse, fill=navyblue!10, font=\small] (wa1) at (11.5, 0.5) {Gérer demandes};
+  \node[draw, ellipse, fill=navyblue!10, font=\small] (wa2) at (11.5, -1.2) {Valider dons (QR)};
+  \node[draw, ellipse, fill=navyblue!10, font=\small] (wa3) at (11.5, -2.8) {Gérer centres};
+  \node[draw, ellipse, fill=navyblue!10, font=\small] (wa4) at (11.5, -4.4) {Planning camions};
+  \node[draw, ellipse, fill=navyblue!10, font=\small] (wa5) at (11.5, -6) {Gérer utilisateurs};
+  \node[draw, ellipse, fill=navyblue!10, font=\small] (wa6) at (11.5, -7.5) {Tableau de bord};
+
+  % Connections
+  \draw (admin) -- (wa1);
+  \draw (admin) -- (wa2);
+  \draw (admin) -- (wa3);
+  \draw (admin) -- (wa4);
+  \draw (admin) -- (wa5);
+  \draw (admin) -- (wa6);
+\end{tikzpicture}
+\caption{Diagramme de cas d'utilisation global de BloodLink}
+\label{fig:use_case}
+\end{figure}
+
+% ─────────────────────────────────────────────────────────────
+\section{Conclusion}
+Ce chapitre a permis d'identifier les acteurs du système BloodLink, de lister les besoins fonctionnels et non fonctionnels, et de décrire les cas d'utilisation principaux. Le diagramme global offre une vue synthétique des interactions entre les acteurs et le système. Le chapitre suivant sera dédié à la conception et à la réalisation de la solution.
